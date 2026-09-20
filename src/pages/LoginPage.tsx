@@ -1,8 +1,8 @@
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
-import { login } from "@/api/auth";
+import { getOidcAuthorizeUrl, getOidcConfig, login } from "@/api/auth";
 import AuthFormLayout from "@/components/AuthFormLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,23 @@ const LoginPage = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [oidcEnabled, setOidcEnabled] = useState(false);
+  const [oidcLoading, setOidcLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getOidcConfig().then(
+      (res) => {
+        if (!cancelled) setOidcEnabled(res.data.enabled);
+      },
+      () => {
+        // OIDC is optional, ignore discovery failures here
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,6 +57,19 @@ const LoginPage = () => {
       setError(t("login.error"));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOidcLogin = async () => {
+    if (oidcLoading) return;
+    setError("");
+    setOidcLoading(true);
+    try {
+      const { data } = await getOidcAuthorizeUrl();
+      window.location.href = data.authorizeUrl;
+    } catch {
+      setOidcLoading(false);
+      setError(t("login.oidcError"));
     }
   };
 
@@ -84,6 +114,29 @@ const LoginPage = () => {
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? t("login.submitting") : t("login.submit")}
         </Button>
+        {oidcEnabled && (
+          <>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">
+                  {t("login.or")}
+                </span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleOidcLogin}
+              disabled={oidcLoading}
+            >
+              {oidcLoading ? t("login.oidcRedirecting") : t("login.oidcButton")}
+            </Button>
+          </>
+        )}
       </form>
     </AuthFormLayout>
   );

@@ -646,6 +646,10 @@
   "login": {
     "description": "输入您的凭据以继续",
     "error": "用户名或密码无效",
+    "oidcButton": "使用 OIDC 登录",
+    "oidcError": "无法发起 OIDC 登录",
+    "oidcRedirecting": "正在跳转…",
+    "or": "或",
     "password": "密码",
     "passwordPlaceholder": "输入您的密码",
     "submit": "登录",
@@ -653,6 +657,15 @@
     "title": "登录",
     "username": "用户名",
     "usernamePlaceholder": "输入您的用户名"
+  },
+  "oidcCallback": {
+    "backToLogin": "返回登录页",
+    "description": "正在完成单点登录",
+    "failed": "OIDC 登录失败",
+    "missingParams": "回调参数缺失或无效",
+    "processing": "正在验证登录信息…",
+    "providerError": "身份提供方返回错误：{{error}}",
+    "title": "OIDC 登录"
   },
   "members": {
     "columns": {
@@ -923,7 +936,8 @@
       "ai": "AI",
       "notification": "消息通知",
       "elasticsearch": "搜索",
-      "douban": "豆瓣"
+      "douban": "豆瓣",
+      "oidc": "OIDC 登录"
     },
     "qiniu": {
       "title": "七牛 OSS 配置",
@@ -1033,6 +1047,33 @@
       },
       "testSuccess": "豆瓣 API 连接成功",
       "testFailed": "豆瓣 API 连接失败：{{message}}"
+    },
+    "oidc": {
+      "title": "OIDC 单点登录",
+      "description": "通过 OpenID Connect 提供方登录。默认关闭。更改立即生效。",
+      "fields": {
+        "enabled": "启用 OIDC 登录",
+        "issuer": "Issuer 地址",
+        "clientId": "Client ID",
+        "clientSecret": "Client Secret",
+        "redirectUri": "回调地址",
+        "scopes": "Scopes",
+        "usernameClaim": "用户名字段",
+        "autoCreateUser": "首次登录自动创建用户",
+        "defaultRole": "默认角色"
+      },
+      "placeholders": {
+        "issuer": "https://accounts.example.com",
+        "clientId": "输入 Client ID",
+        "clientSecret": "输入 Client Secret",
+        "redirectUri": "https://homebox.example.com/oidc/callback",
+        "scopes": "openid profile email",
+        "usernameClaim": "preferred_username",
+        "defaultRole": "member"
+      },
+      "hint": "回调地址需与提供方注册的一致，并指向本站的 /oidc/callback。关闭自动创建时，OIDC 账号需与已有用户名匹配。",
+      "testSuccess": "OIDC 提供方连接成功",
+      "testFailed": "OIDC 提供方连接失败：{{message}}"
     },
     "saveSuccess": "设置保存成功",
     "saveFailed": "设置保存失败"

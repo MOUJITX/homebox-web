@@ -25,6 +25,7 @@ Homebox Client — web client for Homebox (home inventory management). React 19,
 - `src/hooks/queries/` — TanStack React Query hooks (one per entity).
 - `src/components/shared/` — reusable components: `FilePickerDialog`, `PictureManager`, `AttachmentManager`, `InvoiceBindingManager`.
 - `src/lib/utils.ts` — `cn()` for Tailwind merging, `ROOT_ROLE` constant.
+- OIDC login (optional, enabled via backend system settings): `LoginPage` shows the entry point only when `/api/auth/oidc/config` reports enabled; `src/pages/OidcCallbackPage.tsx` is the public `/oidc/callback` route that exchanges the authorization code for a HomeBox token; `src/components/settings/OidcConfigCard.tsx` is the config UI on the Settings page (`oidc` tab).
 
 ## Conventions
 

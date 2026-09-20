@@ -6,6 +6,7 @@ import RoleGuard from "@/components/RoleGuard";
 import AppShell from "@/components/AppShell";
 import SessionExpiredDialog from "@/components/SessionExpiredDialog";
 import LoginPage from "@/pages/LoginPage";
+import OidcCallbackPage from "@/pages/OidcCallbackPage";
 import ChangePasswordPage from "@/pages/ChangePasswordPage";
 import DashboardPage from "@/pages/DashboardPage";
 import MembersPage from "@/pages/MembersPage";
@@ -28,6 +29,7 @@ const App = () => (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/change-password" element={<ChangePasswordPage />} />
+      <Route path="/oidc/callback" element={<OidcCallbackPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />

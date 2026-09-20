@@ -44,3 +44,6 @@ export const testElasticsearchConnection = () =>
 
 export const testDoubanConnection = () =>
   axios.post<TestConnectionResponse>("/system-config/test/douban");
+
+export const testOidcConnection = (overrides?: Record<string, string>) =>
+  axios.post<TestConnectionResponse>("/system-config/test/oidc", overrides ?? {});

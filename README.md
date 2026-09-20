@@ -40,6 +40,7 @@ yarn preview
 ### Authentication
 
 - **Login** — username/password form at `/login`
+- **OIDC login** — optional "Sign in with OIDC" entry point shown only when enabled in the backend system settings; the provider redirects back to the public `/oidc/callback` route, which exchanges the authorization code for a HomeBox token
 - **Force change password** — redirects to `/change-password` when the backend requires it
 - **Session expiry** — global dialog shown on 401 responses, redirecting the user to re-authenticate
 - **Global error toast** — non-401 API errors display a toast notification with the server error message
@@ -169,6 +170,7 @@ Reusable UI components in `src/components/shared/` provide consistent behavior a
 - **File Storage** — configure Qiniu OSS (access key, secret key, bucket, CDN domain) with connection test
 - **AI Models** — manage multiple AI model configurations for invoice parsing, set active model, test connections
 - **Elasticsearch** — toggle full-text search on/off, configure host/port, test connection
+- **OIDC** — enable OIDC single sign-on and configure issuer, client id/secret, redirect URI, scopes, username claim, auto user creation and default role, with a discovery connection test
 - **Webhook** — configure webhook URL for notification push
 - **Medication Reminder** — configure cron expression for medication reminder checks
 

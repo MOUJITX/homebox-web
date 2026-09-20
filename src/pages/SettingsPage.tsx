@@ -33,6 +33,7 @@ import MaskedInput from "@/components/settings/MaskedInput";
 import AiModelsDialog from "@/components/settings/AiModelsDialog";
 import NotificationConfigCard from "@/components/settings/NotificationConfigCard";
 import ElasticsearchConfigCard from "@/components/settings/ElasticsearchConfigCard";
+import OidcConfigCard from "@/components/settings/OidcConfigCard";
 
 interface ConfigGroupCardProps {
   readonly group: string;
@@ -373,7 +374,8 @@ type SettingsTab =
   | "ai"
   | "notification"
   | "elasticsearch"
-  | "douban";
+  | "douban"
+  | "oidc";
 
 const settingsTabs: { key: SettingsTab; label: string }[] = [
   { key: "storage", label: "settings.tabs.storage" },
@@ -381,6 +383,7 @@ const settingsTabs: { key: SettingsTab; label: string }[] = [
   { key: "notification", label: "settings.tabs.notification" },
   { key: "elasticsearch", label: "settings.tabs.elasticsearch" },
   { key: "douban", label: "settings.tabs.douban" },
+  { key: "oidc", label: "settings.tabs.oidc" },
 ];
 
 const SettingsPage = () => {
@@ -496,6 +499,12 @@ const SettingsPage = () => {
               "douban.api-key": t("settings.douban.placeholders.apiKey"),
             }}
           />
+        </div>
+      )}
+
+      {activeTab === "oidc" && (
+        <div className="grid gap-6">
+          <OidcConfigCard />
         </div>
       )}
     </div>

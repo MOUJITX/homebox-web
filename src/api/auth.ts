@@ -5,10 +5,18 @@ interface LoginRequest {
   password: string;
 }
 
-interface LoginResponse {
+export interface LoginResponse {
   token: string;
   expiresIn: number;
   forceChangePassword: boolean;
+}
+
+export interface OidcConfigResponse {
+  enabled: boolean;
+}
+
+export interface OidcAuthorizeResponse {
+  authorizeUrl: string;
 }
 
 interface ChangePasswordRequest {
@@ -25,3 +33,12 @@ export const login = (data: LoginRequest) =>
 
 export const changePassword = (data: ChangePasswordRequest) =>
   axios.post<ChangePasswordResponse>("/auth/change-password", data);
+
+export const getOidcConfig = () =>
+  axios.get<OidcConfigResponse>("/auth/oidc/config");
+
+export const getOidcAuthorizeUrl = () =>
+  axios.get<OidcAuthorizeResponse>("/auth/oidc/authorize");
+
+export const oidcLogin = (code: string, state: string) =>
+  axios.post<LoginResponse>("/auth/oidc/callback", { code, state });

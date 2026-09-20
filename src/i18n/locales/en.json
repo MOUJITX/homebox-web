@@ -28,7 +28,20 @@
     "passwordPlaceholder": "Enter your password",
     "submit": "Sign In",
     "submitting": "Signing in…",
-    "error": "Invalid username or password"
+    "error": "Invalid username or password",
+    "or": "or",
+    "oidcButton": "Sign in with OIDC",
+    "oidcRedirecting": "Redirecting…",
+    "oidcError": "Unable to start OIDC sign-in"
+  },
+  "oidcCallback": {
+    "title": "OIDC Sign In",
+    "description": "Completing single sign-on",
+    "processing": "Verifying your sign-in…",
+    "providerError": "Identity provider returned an error: {{error}}",
+    "missingParams": "The callback parameters are missing or invalid",
+    "failed": "OIDC sign-in failed",
+    "backToLogin": "Back to sign in"
   },
   "changePassword": {
     "title": "Change Password",
@@ -754,7 +767,8 @@
       "ai": "AI",
       "notification": "Notifications",
       "elasticsearch": "Search",
-      "douban": "Douban"
+      "douban": "Douban",
+      "oidc": "OIDC"
     },
     "qiniu": {
       "title": "Qiniu OSS Configuration",
@@ -864,6 +878,33 @@
       },
       "testSuccess": "Douban API connection successful",
       "testFailed": "Douban API connection failed: {{message}}"
+    },
+    "oidc": {
+      "title": "OIDC Single Sign-On",
+      "description": "Sign in through an OpenID Connect provider. Disabled by default. Changes take effect immediately.",
+      "fields": {
+        "enabled": "Enable OIDC Sign-In",
+        "issuer": "Issuer URL",
+        "clientId": "Client ID",
+        "clientSecret": "Client Secret",
+        "redirectUri": "Redirect URI",
+        "scopes": "Scopes",
+        "usernameClaim": "Username Claim",
+        "autoCreateUser": "Auto Create User on First Sign-In",
+        "defaultRole": "Default Role"
+      },
+      "placeholders": {
+        "issuer": "https://accounts.example.com",
+        "clientId": "Enter Client ID",
+        "clientSecret": "Enter Client Secret",
+        "redirectUri": "https://homebox.example.com/oidc/callback",
+        "scopes": "openid profile email",
+        "usernameClaim": "preferred_username",
+        "defaultRole": "member"
+      },
+      "hint": "The redirect URI must match the one registered with the provider and point to this site's /oidc/callback. When auto create is off, the OIDC account must match an existing username.",
+      "testSuccess": "OIDC provider connection successful",
+      "testFailed": "OIDC provider connection failed: {{message}}"
     },
     "saveSuccess": "Settings saved successfully",
     "saveFailed": "Failed to save settings"
