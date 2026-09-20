@@ -212,6 +212,13 @@ const OidcConfigCard = () => {
             placeholder={t("settings.oidc.placeholders.redirectUri")}
           />
           <TextField
+            id="oidc-app-redirect-uri"
+            label={t("settings.oidc.fields.appRedirectUri")}
+            value={values["oidc.app-redirect-uri"] ?? ""}
+            onChange={setValue("oidc.app-redirect-uri")}
+            placeholder={t("settings.oidc.placeholders.appRedirectUri")}
+          />
+          <TextField
             id="oidc-scopes"
             label={t("settings.oidc.fields.scopes")}
             value={values["oidc.scopes"] ?? ""}

@@ -894,6 +894,7 @@
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
         "redirectUri": "Redirect URI",
+        "appRedirectUri": "App Redirect URI",
         "scopes": "Scopes",
         "usernameClaim": "Username Claim",
         "autoCreateUser": "Auto Create User on First Sign-In",
@@ -904,6 +905,7 @@
         "clientId": "Enter Client ID",
         "clientSecret": "Enter Client Secret",
         "redirectUri": "https://homebox.example.com/oidc/callback",
+        "appRedirectUri": "homebox://oidc/callback",
         "scopes": "openid profile email",
         "usernameClaim": "preferred_username",
         "defaultRole": "member"

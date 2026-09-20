@@ -1063,6 +1063,7 @@
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
         "redirectUri": "回调地址",
+        "appRedirectUri": "App 回调地址",
         "scopes": "Scopes",
         "usernameClaim": "用户名字段",
         "autoCreateUser": "首次登录自动创建用户",
@@ -1073,6 +1074,7 @@
         "clientId": "输入 Client ID",
         "clientSecret": "输入 Client Secret",
         "redirectUri": "https://homebox.example.com/oidc/callback",
+        "appRedirectUri": "homebox://oidc/callback",
         "scopes": "openid profile email",
         "usernameClaim": "preferred_username",
         "defaultRole": "member"
