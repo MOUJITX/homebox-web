@@ -5,6 +5,7 @@ export interface Profile {
   username: string;
   displayName: string;
   roleName: string;
+  oidcUser: boolean;
   createdAt: string;
   updatedAt: string;
 }

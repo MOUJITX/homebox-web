@@ -649,6 +649,8 @@
     "oidcButton": "使用 OIDC 登录",
     "oidcError": "无法发起 OIDC 登录",
     "oidcRedirecting": "正在跳转…",
+    "noLoginMethod": "当前没有可用的登录方式，请联系管理员",
+    "passwordDisabled": "账号密码登录已禁用，请使用 OIDC 登录",
     "or": "或",
     "password": "密码",
     "passwordPlaceholder": "输入您的密码",
@@ -719,6 +721,9 @@
     "books": "图书管理"
   },
   "profile": {
+    "accountSource": "账号来源",
+    "accountSourceLocal": "本地创建",
+    "accountSourceOidc": "OIDC 登录创建",
     "changePassword": "更改密码",
     "changePasswordDescription": "输入您当前的密码并选择一个新密码。",
     "displayName": "显示名称",
@@ -1053,6 +1058,7 @@
       "description": "通过 OpenID Connect 提供方登录。默认关闭。更改立即生效。",
       "fields": {
         "enabled": "启用 OIDC 登录",
+        "disablePasswordLogin": "禁用账号密码登录",
         "issuer": "Issuer 地址",
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
@@ -1072,6 +1078,7 @@
         "defaultRole": "member"
       },
       "hint": "回调地址需与提供方注册的一致，并指向本站的 /oidc/callback。关闭自动创建时，OIDC 账号需与已有用户名匹配。",
+      "disablePasswordLoginHint": "需先启用 OIDC 并填写完整的 Issuer、Client ID 与回调地址后才会生效。开启后所有用户（含移动端 App）都无法再用账号密码登录，请先确认 OIDC 能正常登录。",
       "testSuccess": "OIDC 提供方连接成功",
       "testFailed": "OIDC 提供方连接失败：{{message}}"
     },

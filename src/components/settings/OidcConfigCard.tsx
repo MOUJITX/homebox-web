@@ -144,17 +144,42 @@ const OidcConfigCard = () => {
       </CardHeader>
       <form onSubmit={handleSave}>
         <CardContent className="grid gap-4">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="oidc-enabled"
-              checked={values["oidc.enabled"] === "true"}
-              onCheckedChange={(checked) =>
-                setValue("oidc.enabled")(checked === true ? "true" : "false")
-              }
-            />
-            <Label htmlFor="oidc-enabled" className="cursor-pointer">
-              {t("settings.oidc.fields.enabled")}
-            </Label>
+          <div className="grid gap-2">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="oidc-enabled"
+                  checked={values["oidc.enabled"] === "true"}
+                  onCheckedChange={(checked) =>
+                    setValue("oidc.enabled")(checked === true ? "true" : "false")
+                  }
+                />
+                <Label htmlFor="oidc-enabled" className="cursor-pointer">
+                  {t("settings.oidc.fields.enabled")}
+                </Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="oidc-disable-password-login"
+                  checked={values["oidc.disable-password-login"] === "true"}
+                  onCheckedChange={(checked) =>
+                    setValue("oidc.disable-password-login")(
+                      checked === true ? "true" : "false",
+                    )
+                  }
+                  disabled={values["oidc.enabled"] !== "true"}
+                />
+                <Label
+                  htmlFor="oidc-disable-password-login"
+                  className="cursor-pointer"
+                >
+                  {t("settings.oidc.fields.disablePasswordLogin")}
+                </Label>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {t("settings.oidc.disablePasswordLoginHint")}
+            </p>
           </div>
 
           <TextField

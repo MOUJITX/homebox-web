@@ -13,6 +13,7 @@ export interface LoginResponse {
 
 export interface OidcConfigResponse {
   enabled: boolean;
+  passwordLoginEnabled: boolean;
 }
 
 export interface OidcAuthorizeResponse {

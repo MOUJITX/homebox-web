@@ -32,7 +32,9 @@
     "or": "or",
     "oidcButton": "Sign in with OIDC",
     "oidcRedirecting": "Redirecting…",
-    "oidcError": "Unable to start OIDC sign-in"
+    "oidcError": "Unable to start OIDC sign-in",
+    "passwordDisabled": "Password sign-in is disabled. Please sign in with OIDC.",
+    "noLoginMethod": "No sign-in method is currently available. Please contact an administrator."
   },
   "oidcCallback": {
     "title": "OIDC Sign In",
@@ -168,6 +170,9 @@
     "displayName": "Display Name",
     "displayNamePlaceholder": "Enter display name",
     "role": "Role",
+    "accountSource": "Account Source",
+    "accountSourceOidc": "Created via OIDC",
+    "accountSourceLocal": "Created locally",
     "security": "Security",
     "securityDescription": "Manage your account security settings.",
     "changePassword": "Change Password",
@@ -884,6 +889,7 @@
       "description": "Sign in through an OpenID Connect provider. Disabled by default. Changes take effect immediately.",
       "fields": {
         "enabled": "Enable OIDC Sign-In",
+        "disablePasswordLogin": "Disable Password Sign-In",
         "issuer": "Issuer URL",
         "clientId": "Client ID",
         "clientSecret": "Client Secret",
@@ -903,6 +909,7 @@
         "defaultRole": "member"
       },
       "hint": "The redirect URI must match the one registered with the provider and point to this site's /oidc/callback. When auto create is off, the OIDC account must match an existing username.",
+      "disablePasswordLoginHint": "Only takes effect once OIDC is enabled and the issuer, client ID and redirect URI are all configured. After enabling, no user (including the mobile app) can sign in with a username and password, so make sure OIDC sign-in works first.",
       "testSuccess": "OIDC provider connection successful",
       "testFailed": "OIDC provider connection failed: {{message}}"
     },

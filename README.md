@@ -40,7 +40,7 @@ yarn preview
 ### Authentication
 
 - **Login** — username/password form at `/login`
-- **OIDC login** — optional "Sign in with OIDC" entry point shown only when enabled in the backend system settings; the provider redirects back to the public `/oidc/callback` route, which exchanges the authorization code for a HomeBox token
+- **OIDC login** — optional "Sign in with OIDC" entry point shown only when enabled in the backend system settings; the provider redirects back to the public `/oidc/callback` route, which exchanges the authorization code for a HomeBox token. When the backend disables password login, the username/password form is hidden and only the OIDC button remains
 - **Force change password** — redirects to `/change-password` when the backend requires it
 - **Session expiry** — global dialog shown on 401 responses, redirecting the user to re-authenticate
 - **Global error toast** — non-401 API errors display a toast notification with the server error message
@@ -170,13 +170,18 @@ Reusable UI components in `src/components/shared/` provide consistent behavior a
 - **File Storage** — configure Qiniu OSS (access key, secret key, bucket, CDN domain) with connection test
 - **AI Models** — manage multiple AI model configurations for invoice parsing, set active model, test connections
 - **Elasticsearch** — toggle full-text search on/off, configure host/port, test connection
-- **OIDC** — enable OIDC single sign-on and configure issuer, client id/secret, redirect URI, scopes, username claim, auto user creation and default role, with a discovery connection test
+- **OIDC** — enable OIDC single sign-on and configure issuer, client id/secret, redirect URI, scopes, username claim, auto user creation, default role and whether to disable username/password login, with a discovery connection test
 - **Webhook** — configure webhook URL for notification push
 - **Medication Reminder** — configure cron expression for medication reminder checks
 
 ### Internationalization
 
 All user-facing text is externalized via i18next. Translation files are in `src/i18n/locales/`.
+
+### Profile
+
+- **User information** — shows the username, role and account source (created locally or created via OIDC)
+- **Security** — change the password; hidden for accounts auto-created by OIDC, which have no usable password
 
 ## Project Structure
 

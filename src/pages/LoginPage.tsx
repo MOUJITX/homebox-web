@@ -21,13 +21,16 @@ const LoginPage = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [oidcEnabled, setOidcEnabled] = useState(false);
+  const [passwordLoginEnabled, setPasswordLoginEnabled] = useState(true);
   const [oidcLoading, setOidcLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     getOidcConfig().then(
       (res) => {
-        if (!cancelled) setOidcEnabled(res.data.enabled);
+        if (cancelled) return;
+        setOidcEnabled(res.data.enabled);
+        setPasswordLoginEnabled(res.data.passwordLoginEnabled);
       },
       () => {
         // OIDC is optional, ignore discovery failures here
@@ -73,6 +76,8 @@ const LoginPage = () => {
     }
   };
 
+  const showDivider = passwordLoginEnabled && oidcEnabled;
+
   return (
     <AuthFormLayout
       title={t("login.title")}
@@ -84,58 +89,74 @@ const LoginPage = () => {
             {successMessage}
           </p>
         )}
-        <div className="grid gap-2">
-          <Label htmlFor="username">{t("login.username")}</Label>
-          <Input
-            id="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder={t("login.usernamePlaceholder")}
-            required
-            autoFocus
-            autoComplete="username"
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor="password">{t("login.password")}</Label>
-          <Input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t("login.passwordPlaceholder")}
-            required
-            autoComplete="current-password"
-          />
-        </div>
+        {passwordLoginEnabled && (
+          <>
+            <div className="grid gap-2">
+              <Label htmlFor="username">{t("login.username")}</Label>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder={t("login.usernamePlaceholder")}
+                required
+                autoFocus
+                autoComplete="username"
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="password">{t("login.password")}</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t("login.passwordPlaceholder")}
+                required
+                autoComplete="current-password"
+              />
+            </div>
+          </>
+        )}
         {error && (
           <p className="text-sm text-destructive text-center">{error}</p>
         )}
-        <Button type="submit" className="w-full" disabled={loading}>
-          {loading ? t("login.submitting") : t("login.submit")}
-        </Button>
-        {oidcEnabled && (
-          <>
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  {t("login.or")}
-                </span>
-              </div>
+        {passwordLoginEnabled && (
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? t("login.submitting") : t("login.submit")}
+          </Button>
+        )}
+        {showDivider && (
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleOidcLogin}
-              disabled={oidcLoading}
-            >
-              {oidcLoading ? t("login.oidcRedirecting") : t("login.oidcButton")}
-            </Button>
-          </>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-muted-foreground">
+                {t("login.or")}
+              </span>
+            </div>
+          </div>
+        )}
+        {oidcEnabled && (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={handleOidcLogin}
+            disabled={oidcLoading}
+          >
+            {oidcLoading ? t("login.oidcRedirecting") : t("login.oidcButton")}
+          </Button>
+        )}
+        {!passwordLoginEnabled && oidcEnabled && (
+          <p className="text-xs text-center text-muted-foreground">
+            {t("login.passwordDisabled")}
+          </p>
+        )}
+        {!passwordLoginEnabled && !oidcEnabled && (
+          <p className="text-sm text-destructive text-center">
+            {t("login.noLoginMethod")}
+          </p>
         )}
       </form>
     </AuthFormLayout>

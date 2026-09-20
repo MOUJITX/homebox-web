@@ -94,6 +94,16 @@ const ProfilePage = () => {
               </div>
             </div>
             <div className="grid gap-2">
+              <Label>{t("profile.accountSource")}</Label>
+              <div>
+                <Badge variant={profile.oidcUser ? "default" : "outline"}>
+                  {profile.oidcUser
+                    ? t("profile.accountSourceOidc")
+                    : t("profile.accountSourceLocal")}
+                </Badge>
+              </div>
+            </div>
+            <div className="grid gap-2">
               <Label htmlFor="profile-displayName">
                 {t("profile.displayName")}
               </Label>
@@ -119,18 +129,23 @@ const ProfilePage = () => {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("profile.security")}</CardTitle>
-          <CardDescription>{t("profile.securityDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="outline" onClick={() => setPasswordDialogOpen(true)}>
-            <KeyRoundIcon className="size-4" />
-            {t("profile.changePassword")}
-          </Button>
-        </CardContent>
-      </Card>
+      {!profile.oidcUser && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("profile.security")}</CardTitle>
+            <CardDescription>{t("profile.securityDescription")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              variant="outline"
+              onClick={() => setPasswordDialogOpen(true)}
+            >
+              <KeyRoundIcon className="size-4" />
+              {t("profile.changePassword")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <ChangePasswordDialog
         open={passwordDialogOpen}
