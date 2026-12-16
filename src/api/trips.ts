@@ -165,6 +165,15 @@ export interface TripSuggestions {
   places: { name: string; code: string | null }[];
   passengers: { name: string; idNo: string | null }[];
   carriers: string[];
+  checkings: string[];
+}
+
+export interface TripSummary {
+  totalCount: number;
+  trainCount: number;
+  flightCount: number;
+  otherCount: number;
+  totalPrice: number;
 }
 
 export interface TripParseResult {
@@ -252,6 +261,10 @@ export const updateTrip = (id: number, data: UpdateTripPayload) =>
   axios.put<TripDetail>(`/trips/${id}`, data);
 
 export const deleteTrip = (id: number) => axios.delete(`/trips/${id}`);
+
+export const getTripSummary = (
+  params: Omit<TripListParams, "page" | "size" | "sortBy" | "sortDir"> = {},
+) => axios.get<TripSummary>("/trips/summary", { params });
 
 export const getTripSuggestions = (tripType?: TripType) =>
   axios.get<TripSuggestions>("/trips/suggestions", {

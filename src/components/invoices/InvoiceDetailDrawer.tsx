@@ -6,10 +6,15 @@ import {
   PackageIcon,
   CreditCardIcon,
   FileTextIcon,
+  TicketIcon,
+  SparklesIcon,
+  LoaderIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import type { InvoiceDetail } from "@/api/invoices";
 import { getInvoiceById, syncInvoiceAttachments } from "@/api/invoices";
+import { parseTripFromInvoice, type TripParseResult } from "@/api/trips";
 import { getErrorMessage } from "@/lib/error";
 import { formatDate } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +29,7 @@ import {
 import AuthImg from "@/components/AuthImg";
 import ImagePreview from "@/components/ImagePreview";
 import AttachmentManager from "@/components/shared/AttachmentManager";
+import TripFormDialog from "@/components/trips/TripFormDialog";
 import EditInvoiceDialog from "./EditInvoiceDialog";
 import DeleteInvoiceDialog from "./DeleteInvoiceDialog";
 
@@ -80,6 +86,10 @@ const InvoiceDetailDrawer = ({
   const [deletingInvoice, setDeletingInvoice] = useState<InvoiceDetail | null>(
     null,
   );
+  const [generatingTrip, setGeneratingTrip] = useState(false);
+  const [tripFormOpen, setTripFormOpen] = useState(false);
+  const [tripParseResult, setTripParseResult] =
+    useState<TripParseResult | null>(null);
 
   const fetchInvoice = () => {
     if (invoiceId) {
@@ -131,6 +141,20 @@ const InvoiceDetailDrawer = ({
   const handleAttachmentsChanged = () => {
     fetchInvoice();
     onInvoiceChanged?.();
+  };
+
+  const handleGenerateTrip = async () => {
+    if (!invoice) return;
+    setGeneratingTrip(true);
+    try {
+      const { data } = await parseTripFromInvoice(invoice.id);
+      setTripParseResult(data);
+      setTripFormOpen(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("trips.parseFailed"));
+    } finally {
+      setGeneratingTrip(false);
+    }
   };
 
   return (
@@ -357,6 +381,60 @@ const InvoiceDetailDrawer = ({
               </div>
             )}
 
+            {((invoice.trips && invoice.trips.length > 0) ||
+              invoice.invoiceType === "RAILWAY_ELECTRONIC" ||
+              invoice.invoiceType === "AIR_ELECTRONIC") && (
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-medium flex items-center gap-1.5">
+                    <TicketIcon className="size-4" />
+                    {t("invoices.detail.boundTrips")}
+                  </h4>
+                  {(invoice.invoiceType === "RAILWAY_ELECTRONIC" ||
+                    invoice.invoiceType === "AIR_ELECTRONIC") && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={generatingTrip}
+                      onClick={handleGenerateTrip}
+                    >
+                      {generatingTrip ? (
+                        <LoaderIcon className="mr-1.5 size-3.5 animate-spin" />
+                      ) : (
+                        <SparklesIcon className="mr-1.5 size-3.5" />
+                      )}
+                      {t("invoices.detail.generateTrip")}
+                    </Button>
+                  )}
+                </div>
+                {invoice.trips && invoice.trips.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {invoice.trips.map((tr) => (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs hover:bg-accent/50 transition-colors cursor-pointer"
+                        onClick={() => {
+                          onClose();
+                          navigate(`/trips?tripId=${tr.tripId}`);
+                        }}
+                      >
+                        <TicketIcon className="size-3.5 text-muted-foreground" />
+                        <span className="font-medium">
+                          {tr.departurePlace} → {tr.arrivalPlace}
+                        </span>
+                        {tr.carrierNumber && (
+                          <span className="text-muted-foreground font-mono">
+                            {tr.carrierNumber}
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {invoice.previewImage && (
               <div className="grid gap-2">
                 <h4 className="text-sm font-medium">
@@ -461,6 +539,17 @@ const InvoiceDetailDrawer = ({
           setDeletingInvoice(null);
           handleInvoiceChanged();
         }}
+      />
+      <TripFormDialog
+        open={tripFormOpen}
+        onOpenChange={(nextOpen) => {
+          setTripFormOpen(nextOpen);
+          if (!nextOpen) {
+            setTripParseResult(null);
+            handleInvoiceChanged();
+          }
+        }}
+        initialParseResult={tripParseResult}
       />
     </Sheet>
   );

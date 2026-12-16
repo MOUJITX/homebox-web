@@ -13,7 +13,14 @@ import {
   parseLayoutConfig,
   type TicketRenderData,
 } from "@/lib/ticketRendererUtils";
+import blueTicketBg from "@/assets/tickets/blueTicket.webp";
+import redTicketBg from "@/assets/tickets/redTicket.webp";
 import { cn } from "@/lib/utils";
+
+const BUILTIN_TICKET_BACKGROUNDS: Record<string, string> = {
+  "train-blue": blueTicketBg,
+  "train-red": redTicketBg,
+};
 
 interface QrCodeSvgProps {
   readonly value: string;
@@ -151,14 +158,19 @@ export const TicketCardRenderer = ({
   const scale = width / (layout.baseWidth || 400);
   const bg = layout.background ?? { type: "solid", color: "#ffffff" };
 
+  const builtinBg = template?.templateKey
+    ? BUILTIN_TICKET_BACKGROUNDS[template.templateKey]
+    : undefined;
+  const resolvedBgImage = bgBlobUrl ?? (!bgUrl ? builtinBg : undefined);
+
   const containerStyle: React.CSSProperties = {
     aspectRatio: String(aspectRatio),
     maxWidth: maxWidth ? `${maxWidth}px` : undefined,
     borderRadius: `${(bg.borderRadius ?? 10) * scale}px`,
     borderColor: bg.borderColor ?? "#d1d5db",
     backgroundColor: bg.color ?? template?.backgroundColor ?? "#ffffff",
-    backgroundImage: bgBlobUrl
-      ? `url(${bgBlobUrl})`
+    backgroundImage: resolvedBgImage
+      ? `url(${resolvedBgImage})`
       : bg.type === "gradient"
         ? `linear-gradient(${bg.gradientAngle ?? 180}deg, ${bg.gradientFrom ?? "#ffffff"}, ${bg.gradientTo ?? "#f8fafc"})`
         : undefined,
@@ -297,6 +309,12 @@ export const TicketCardRenderer = ({
           ? "flex-end"
           : "flex-start";
 
+    const maxLines = el.maxLines ?? 1;
+    const multiLines =
+      maxLines > 1 && text.includes(",")
+        ? text.split(",").slice(0, maxLines)
+        : null;
+
     return (
       <div
         key={el.id}
@@ -313,17 +331,27 @@ export const TicketCardRenderer = ({
           overflow: "hidden",
         }}
       >
-        <span
-          style={{
-            display: "-webkit-box",
-            WebkitLineClamp: el.maxLines ?? 1,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-            width: "100%",
-          }}
-        >
-          {text}
-        </span>
+        {multiLines ? (
+          <div className="flex w-full flex-col">
+            {multiLines.map((line, idx) => (
+              <span key={idx} className="block truncate">
+                {line || "\u00A0"}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <span
+            style={{
+              display: "-webkit-box",
+              WebkitLineClamp: maxLines,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              width: "100%",
+            }}
+          >
+            {text}
+          </span>
+        )}
       </div>
     );
   };

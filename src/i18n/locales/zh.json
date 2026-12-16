@@ -357,6 +357,8 @@
       "boundSubscriptions": "关联订阅",
       "boundVisits": "关联就诊记录",
       "boundDocuments": "关联文档",
+      "boundTrips": "关联行程",
+      "generateTrip": "一键生成行程记录",
       "noBoundAssets": "未关联任何资产。"
     },
     "attachments": {
@@ -1348,6 +1350,15 @@
     "noBoundInvoices": "暂未关联发票",
     "bindInvoice": "关联已有发票",
     "createAndBindInvoice": "上传新发票",
+    "selectCarNumber": "选择车厢",
+    "selectSeatBed": "选择铺位",
+    "qrCodePlaceholder": "留空默认回退红码或电子客票号",
+    "summary": {
+      "totalCount": "行程总数",
+      "trainCount": "铁路出行",
+      "flightCount": "航空出行",
+      "totalPrice": "累计花费"
+    },
     "types": {
       "TRAIN": "铁路车票",
       "FLIGHT": "航空登机牌",
@@ -1366,6 +1377,9 @@
       "carrierName": "承运人/航司",
       "seatClass": "席别/舱位",
       "seatNumber": "车厢/座位号",
+      "carNumber": "车厢",
+      "seatNo": "座号",
+      "seatBed": "铺位",
       "passengerName": "乘车/乘机人",
       "passengerIdNo": "证件号码",
       "price": "票价",
@@ -1373,6 +1387,8 @@
       "remark": "备注",
       "checking": "检票口",
       "ticketRedNumber": "票面红码",
+      "ticketBlackNumber": "票面黑码",
+      "qrCode": "票面二维码",
       "marks": "票面标识",
       "cardInfo": "乘车提示",
       "cardTip": "底部温馨提示",

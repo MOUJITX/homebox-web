@@ -351,7 +351,7 @@ export const TicketTemplateEditorDialog = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
           <DialogHeader>
             <DialogTitle>
               {template
@@ -927,21 +927,21 @@ export const TicketTemplateEditorDialog = ({
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
-
-              <DialogFooter className="mt-auto">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                >
-                  {t("common.cancel")}
-                </Button>
-                <Button type="button" onClick={handleSave} disabled={saving}>
-                  {saving ? t("common.saving") : t("common.save")}
-                </Button>
-              </DialogFooter>
             </div>
           </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button type="button" onClick={handleSave} disabled={saving}>
+              {saving ? t("common.saving") : t("common.save")}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

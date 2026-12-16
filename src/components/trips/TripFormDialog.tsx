@@ -8,6 +8,7 @@ import {
   type CreateTripPayload,
   type TicketTemplate,
   type TripDetail,
+  type TripParseResult,
   type TripType,
 } from "@/api/trips";
 import {
@@ -18,8 +19,15 @@ import {
 } from "@/hooks/queries/useTrips";
 import { getErrorMessage } from "@/lib/error";
 import {
+  composeTrainSeatNumber,
+  isTrainSleeperClass,
   parseExtraData,
   parseLayoutConfig,
+  TRAIN_CARD_INFOS,
+  TRAIN_CARD_TIPS,
+  TRAIN_CAR_NUMBERS,
+  TRAIN_SEAT_BEDS,
+  TRAIN_SEAT_CLASSES,
   type TicketRenderData,
 } from "@/lib/ticketRendererUtils";
 import { Button } from "@/components/ui/button";
@@ -48,6 +56,7 @@ interface TripFormDialogProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly editTrip?: TripDetail | null;
+  readonly initialParseResult?: TripParseResult | null;
 }
 
 const toDateTimeLocal = (iso?: string | null) => {
@@ -64,6 +73,7 @@ export const TripFormDialog = ({
   open,
   onOpenChange,
   editTrip,
+  initialParseResult,
 }: TripFormDialogProps) => {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -86,6 +96,7 @@ export const TripFormDialog = ({
   const [ticketNumber, setTicketNumber] = useState("");
   const [remark, setRemark] = useState("");
   const [extra, setExtra] = useState<Record<string, unknown>>({});
+  const [sourceInvoiceId, setSourceInvoiceId] = useState<number | null>(null);
 
   const [parsing, setParsing] = useState(false);
   const [showTextImport, setShowTextImport] = useState(false);
@@ -115,6 +126,32 @@ export const TripFormDialog = ({
     [selectedTemplate?.layoutConfig],
   );
 
+  const applyParseResult = (res: TripParseResult) => {
+    if (res.tripType) setTripType(res.tripType);
+    if (res.suggestedTemplateId) setTemplateId(res.suggestedTemplateId);
+    if (res.departurePlace) setDeparturePlace(res.departurePlace);
+    if (res.departureCode) setDepartureCode(res.departureCode);
+    if (res.arrivalPlace) setArrivalPlace(res.arrivalPlace);
+    if (res.arrivalCode) setArrivalCode(res.arrivalCode);
+    if (res.departureTime) setDepartureTime(toDateTimeLocal(res.departureTime));
+    if (res.arrivalTime) setArrivalTime(toDateTimeLocal(res.arrivalTime));
+    if (res.carrierNumber) setCarrierNumber(res.carrierNumber);
+    if (res.carrierName) setCarrierName(res.carrierName);
+    if (res.seatClass) setSeatClass(res.seatClass);
+    if (res.seatNumber) setSeatNumber(res.seatNumber);
+    if (res.passengerName) setPassengerName(res.passengerName);
+    if (res.passengerIdNo) setPassengerIdNo(res.passengerIdNo);
+    if (res.price != null) setPrice(String(res.price));
+    if (res.ticketNumber) setTicketNumber(res.ticketNumber);
+    if (res.remark) setRemark(res.remark);
+    if (res.extraData) {
+      setExtra((prev) => ({ ...prev, ...parseExtraData(res.extraData) }));
+    }
+    if (res.sourceInvoiceId != null) {
+      setSourceInvoiceId(res.sourceInvoiceId);
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
     if (editTrip) {
@@ -136,6 +173,7 @@ export const TripFormDialog = ({
       setTicketNumber(editTrip.ticketNumber ?? "");
       setRemark(editTrip.remark ?? "");
       setExtra(parseExtraData(editTrip.extraData));
+      setSourceInvoiceId(null);
     } else {
       const now = new Date();
       const defaultDt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T09:00`;
@@ -159,10 +197,14 @@ export const TripFormDialog = ({
       setExtra({
         cardTip: "买票请到12306 发货请到95306,中国铁路祝您旅途愉快",
       });
+      setSourceInvoiceId(null);
+      if (initialParseResult) {
+        applyParseResult(initialParseResult);
+      }
     }
     setShowTextImport(false);
     setImportText("");
-  }, [open, editTrip]);
+  }, [open, editTrip, initialParseResult]);
 
   const handleTripTypeChange = (nextType: TripType) => {
     setTripType(nextType);
@@ -177,37 +219,37 @@ export const TripFormDialog = ({
     setExtra((prev) => ({ ...prev, [key]: value }));
   };
 
+  const updateTrainSeatParts = (
+    nextCar: string,
+    nextSeatNo: string,
+    nextBed: string,
+    nextSeatClass = seatClass,
+  ) => {
+    const skipSeatNo = nextCar === "无座" || nextCar === "不对号入座";
+    const cleanedSeatNo = skipSeatNo ? "" : nextSeatNo;
+    const cleanedBed =
+      !skipSeatNo && isTrainSleeperClass(nextSeatClass) ? nextBed : "";
+    setExtra((prev) => ({
+      ...prev,
+      carNumber: nextCar,
+      seatNo: cleanedSeatNo,
+      seatBed: cleanedBed,
+    }));
+    const composed = composeTrainSeatNumber(
+      nextCar,
+      cleanedSeatNo,
+      cleanedBed,
+      nextSeatClass,
+    );
+    setSeatNumber(composed);
+  };
+
   const toggleTrainMark = (mark: string) => {
     const current = Array.isArray(extra.marks) ? (extra.marks as string[]) : [];
     const next = current.includes(mark)
       ? current.filter((m) => m !== mark)
       : [...current, mark];
     setExtraField("marks", next);
-  };
-
-  const applyParseResult = (
-    res: Awaited<ReturnType<typeof parseTripFile>>["data"],
-  ) => {
-    if (res.tripType) setTripType(res.tripType);
-    if (res.suggestedTemplateId) setTemplateId(res.suggestedTemplateId);
-    if (res.departurePlace) setDeparturePlace(res.departurePlace);
-    if (res.departureCode) setDepartureCode(res.departureCode);
-    if (res.arrivalPlace) setArrivalPlace(res.arrivalPlace);
-    if (res.arrivalCode) setArrivalCode(res.arrivalCode);
-    if (res.departureTime) setDepartureTime(toDateTimeLocal(res.departureTime));
-    if (res.arrivalTime) setArrivalTime(toDateTimeLocal(res.arrivalTime));
-    if (res.carrierNumber) setCarrierNumber(res.carrierNumber);
-    if (res.carrierName) setCarrierName(res.carrierName);
-    if (res.seatClass) setSeatClass(res.seatClass);
-    if (res.seatNumber) setSeatNumber(res.seatNumber);
-    if (res.passengerName) setPassengerName(res.passengerName);
-    if (res.passengerIdNo) setPassengerIdNo(res.passengerIdNo);
-    if (res.price != null) setPrice(String(res.price));
-    if (res.ticketNumber) setTicketNumber(res.ticketNumber);
-    if (res.remark) setRemark(res.remark);
-    if (res.extraData) {
-      setExtra((prev) => ({ ...prev, ...parseExtraData(res.extraData) }));
-    }
   };
 
   const handleFileUploadParse = async (
@@ -305,6 +347,7 @@ export const TripFormDialog = ({
       ticketNumber: ticketNumber.trim() || null,
       remark: remark.trim() || null,
       extraData: JSON.stringify(extra),
+      invoiceId: !editTrip ? sourceInvoiceId : undefined,
     };
 
     try {
@@ -325,7 +368,7 @@ export const TripFormDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>
             {editTrip ? t("trips.edit") : t("trips.create")}
@@ -548,10 +591,34 @@ export const TripFormDialog = ({
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.seatClass")}</Label>
                 <Input
+                  list={
+                    tripType === "TRAIN" ? "trip-seat-classes-list" : undefined
+                  }
                   value={seatClass}
-                  onChange={(e) => setSeatClass(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setSeatClass(nextVal);
+                    if (
+                      tripType === "TRAIN" &&
+                      (extra.carNumber || extra.seatNo)
+                    ) {
+                      updateTrainSeatParts(
+                        String(extra.carNumber ?? ""),
+                        String(extra.seatNo ?? ""),
+                        String(extra.seatBed ?? ""),
+                        nextVal,
+                      );
+                    }
+                  }}
                   placeholder={tripType === "FLIGHT" ? "经济舱" : "二等座"}
                 />
+                {tripType === "TRAIN" && (
+                  <datalist id="trip-seat-classes-list">
+                    {TRAIN_SEAT_CLASSES.map((sc) => (
+                      <option key={sc} value={sc} />
+                    ))}
+                  </datalist>
+                )}
               </div>
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.seatNumber")}</Label>
@@ -571,6 +638,91 @@ export const TripFormDialog = ({
                 />
               </div>
             </div>
+
+            {tripType === "TRAIN" && (
+              <div className="grid grid-cols-3 gap-3 rounded-md border bg-muted/30 p-3">
+                <div className="grid gap-1.5">
+                  <Label>{t("trips.fields.carNumber")}</Label>
+                  <Select
+                    value={String(extra.carNumber ?? "")}
+                    onValueChange={(v) =>
+                      updateTrainSeatParts(
+                        v ?? "",
+                        String(extra.seatNo ?? ""),
+                        String(extra.seatBed ?? ""),
+                      )
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue>
+                        {extra.carNumber
+                          ? String(extra.carNumber) === "无座" ||
+                            String(extra.carNumber) === "不对号入座"
+                            ? String(extra.carNumber)
+                            : `${String(extra.carNumber)}车`
+                          : t("trips.selectCarNumber")}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      {TRAIN_CAR_NUMBERS.map((car) => (
+                        <SelectItem key={car} value={car}>
+                          {car === "无座" || car === "不对号入座"
+                            ? car
+                            : `${car}车`}
+                        </SelectItem>
+                      ))}
+                    </SelectPopup>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label>{t("trips.fields.seatNo")}</Label>
+                  <Input
+                    disabled={
+                      String(extra.carNumber ?? "") === "无座" ||
+                      String(extra.carNumber ?? "") === "不对号入座"
+                    }
+                    value={String(extra.seatNo ?? "")}
+                    onChange={(e) =>
+                      updateTrainSeatParts(
+                        String(extra.carNumber ?? ""),
+                        e.target.value,
+                        String(extra.seatBed ?? ""),
+                      )
+                    }
+                    placeholder="16F"
+                  />
+                </div>
+                {isTrainSleeperClass(seatClass) && (
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.seatBed")}</Label>
+                    <Select
+                      value={String(extra.seatBed ?? "")}
+                      onValueChange={(v) =>
+                        updateTrainSeatParts(
+                          String(extra.carNumber ?? ""),
+                          String(extra.seatNo ?? ""),
+                          v ?? "",
+                        )
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue>
+                          {String(extra.seatBed ?? "") ||
+                            t("trips.selectSeatBed")}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectPopup>
+                        {TRAIN_SEAT_BEDS.map((bed) => (
+                          <SelectItem key={bed} value={bed}>
+                            {bed}
+                          </SelectItem>
+                        ))}
+                      </SelectPopup>
+                    </Select>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
@@ -613,12 +765,18 @@ export const TripFormDialog = ({
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.checking")}</Label>
                     <Input
+                      list="trip-checkings-list"
                       value={String(extra.checking ?? "")}
                       onChange={(e) =>
                         setExtraField("checking", e.target.value)
                       }
                       placeholder="A12"
                     />
+                    <datalist id="trip-checkings-list">
+                      {suggestions?.checkings?.map((chk) => (
+                        <option key={chk} value={chk} />
+                      ))}
+                    </datalist>
                   </div>
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.ticketRedNumber")}</Label>
@@ -627,6 +785,26 @@ export const TripFormDialog = ({
                       onChange={(e) =>
                         setExtraField("ticketRedNumber", e.target.value)
                       }
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.ticketBlackNumber")}</Label>
+                    <Input
+                      value={String(extra.ticketBlackNumber ?? "")}
+                      onChange={(e) =>
+                        setExtraField("ticketBlackNumber", e.target.value)
+                      }
+                      placeholder={ticketNumber || undefined}
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.qrCode")}</Label>
+                    <Input
+                      value={String(extra.qrCode ?? "")}
+                      onChange={(e) => setExtraField("qrCode", e.target.value)}
+                      placeholder={t("trips.qrCodePlaceholder")}
                     />
                   </div>
                 </div>
@@ -656,19 +834,31 @@ export const TripFormDialog = ({
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.cardInfo")}</Label>
                     <Input
+                      list="trip-card-infos-list"
                       value={String(extra.cardInfo ?? "")}
                       onChange={(e) =>
                         setExtraField("cardInfo", e.target.value)
                       }
-                      placeholder="限乘当日当次车"
+                      placeholder="限乘当日当次车,"
                     />
+                    <datalist id="trip-card-infos-list">
+                      {TRAIN_CARD_INFOS.filter(Boolean).map((info) => (
+                        <option key={info} value={info} />
+                      ))}
+                    </datalist>
                   </div>
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.cardTip")}</Label>
                     <Input
+                      list="trip-card-tips-list"
                       value={String(extra.cardTip ?? "")}
                       onChange={(e) => setExtraField("cardTip", e.target.value)}
                     />
+                    <datalist id="trip-card-tips-list">
+                      {TRAIN_CARD_TIPS.map((tip) => (
+                        <option key={tip} value={tip} />
+                      ))}
+                    </datalist>
                   </div>
                 </div>
               </div>
@@ -755,7 +945,7 @@ export const TripFormDialog = ({
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 lg:col-span-5">
+          <div className="flex flex-col gap-3 lg:sticky lg:top-0 lg:col-span-5 lg:self-start">
             <Label>{t("trips.livePreview")}</Label>
             <div className="flex items-center justify-center rounded-lg border bg-muted/30 p-4">
               <TicketCardRenderer
@@ -766,19 +956,20 @@ export const TripFormDialog = ({
                 }
               />
             </div>
-            <DialogFooter className="mt-auto pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? t("common.saving") : t("common.save")}
-              </Button>
-            </DialogFooter>
           </div>
+
+          <DialogFooter className="lg:col-span-12">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? t("common.saving") : t("common.save")}
+            </Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

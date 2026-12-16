@@ -529,6 +529,8 @@
       "boundSubscriptions": "Bound Subscriptions",
       "boundVisits": "Bound Visit Records",
       "boundDocuments": "Bound Documents",
+      "boundTrips": "Bound Trips",
+      "generateTrip": "Generate Trip Record",
       "noBoundAssets": "Not bound to any asset."
     },
     "attachments": {
@@ -1348,6 +1350,15 @@
     "noBoundInvoices": "No bound invoices",
     "bindInvoice": "Bind Invoice",
     "createAndBindInvoice": "Upload Invoice",
+    "selectCarNumber": "Select Car",
+    "selectSeatBed": "Select Berth",
+    "qrCodePlaceholder": "Defaults to red number or e-ticket no.",
+    "summary": {
+      "totalCount": "Total Trips",
+      "trainCount": "Rail Trips",
+      "flightCount": "Flights",
+      "totalPrice": "Total Spend"
+    },
     "types": {
       "TRAIN": "Train Ticket",
       "FLIGHT": "Boarding Pass",
@@ -1366,6 +1377,9 @@
       "carrierName": "Carrier / Airline",
       "seatClass": "Class",
       "seatNumber": "Seat",
+      "carNumber": "Car",
+      "seatNo": "Seat No.",
+      "seatBed": "Berth",
       "passengerName": "Passenger",
       "passengerIdNo": "ID Number",
       "price": "Price",
@@ -1373,6 +1387,8 @@
       "remark": "Remark",
       "checking": "Check-in Gate",
       "ticketRedNumber": "Red Ticket No.",
+      "ticketBlackNumber": "Black Ticket No.",
+      "qrCode": "Ticket QR Code",
       "marks": "Ticket Marks",
       "cardInfo": "Boarding Note",
       "cardTip": "Footer Tip",

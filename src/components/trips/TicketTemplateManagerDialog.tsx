@@ -87,7 +87,7 @@ export const TicketTemplateManagerDialog = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[88vh] max-w-5xl overflow-y-auto">
+        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-5xl">
           <DialogHeader>
             <div className="flex items-center justify-between gap-4 pr-6">
               <div>

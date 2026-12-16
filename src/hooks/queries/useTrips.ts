@@ -11,6 +11,7 @@ import {
   getTripPassengerNames,
   getTrips,
   getTripSuggestions,
+  getTripSummary,
   setDefaultTicketTemplate,
   syncTripAttachments,
   syncTripPictures,
@@ -29,6 +30,10 @@ export const tripKeys = {
   all: ["trips"] as const,
   lists: () => [...tripKeys.all, "list"] as const,
   list: (params: TripListParams) => [...tripKeys.lists(), params] as const,
+  summaries: () => [...tripKeys.all, "summary"] as const,
+  summary: (
+    params: Omit<TripListParams, "page" | "size" | "sortBy" | "sortDir">,
+  ) => [...tripKeys.summaries(), params] as const,
   details: () => [...tripKeys.all, "detail"] as const,
   detail: (id: number) => [...tripKeys.details(), id] as const,
   suggestions: (tripType?: TripType) =>
@@ -42,6 +47,14 @@ export const useTrips = (params: TripListParams) =>
   useQuery({
     queryKey: tripKeys.list(params),
     queryFn: async () => (await getTrips(params)).data,
+  });
+
+export const useTripSummary = (
+  params: Omit<TripListParams, "page" | "size" | "sortBy" | "sortDir">,
+) =>
+  useQuery({
+    queryKey: tripKeys.summary(params),
+    queryFn: async () => (await getTripSummary(params)).data,
   });
 
 export const useTripDetail = (id: number | null) =>
@@ -87,8 +100,10 @@ export const useUpdateTrip = () => {
       (await updateTrip(id, data)).data,
     onSuccess: (_, vars) => {
       void qc.invalidateQueries({ queryKey: tripKeys.lists() });
+      void qc.invalidateQueries({ queryKey: tripKeys.summaries() });
       void qc.invalidateQueries({ queryKey: tripKeys.detail(vars.id) });
       void qc.invalidateQueries({ queryKey: tripKeys.passengers() });
+      void qc.invalidateQueries({ queryKey: [...tripKeys.all, "suggestions"] });
     },
   });
 };

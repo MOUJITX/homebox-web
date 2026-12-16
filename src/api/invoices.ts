@@ -34,6 +34,7 @@ export interface Invoice {
   subscriptions: BoundSubscription[];
   visits: BoundVisitRecord[];
   documents: BoundDocument[];
+  trips: BoundTrip[];
   createdAt: string;
   updatedAt: string;
 }
@@ -91,6 +92,16 @@ export interface BoundDocument {
   documentName: string;
   categoryId: number;
   categoryName: string;
+}
+
+export interface BoundTrip {
+  id: number;
+  tripId: number;
+  tripType: string;
+  departurePlace: string;
+  arrivalPlace: string;
+  departureTime: string;
+  carrierNumber: string | null;
 }
 
 export interface InvoiceParseResult {

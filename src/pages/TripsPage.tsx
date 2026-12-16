@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router";
 import {
   LayoutGridIcon,
   ListIcon,
@@ -9,12 +10,17 @@ import {
   PaperclipIcon,
   ImageIcon,
   SearchIcon,
+  TicketIcon,
+  TrainFrontIcon,
+  PlaneIcon,
+  WalletIcon,
 } from "lucide-react";
 import type { TicketTemplate, TripDetail, TripType } from "@/api/trips";
 import {
   useTicketTemplates,
   useTripPassengerNames,
   useTrips,
+  useTripSummary,
 } from "@/hooks/queries/useTrips";
 import { parseExtraData } from "@/lib/ticketRendererUtils";
 import { formatCurrency } from "@/lib/utils";
@@ -44,6 +50,7 @@ import TicketTemplateManagerDialog from "@/components/trips/TicketTemplateManage
 
 const TripsPage = () => {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const [tripType, setTripType] = useState<TripType | "ALL">("ALL");
   const [passengerName, setPassengerName] = useState<string>("ALL");
@@ -57,12 +64,36 @@ const TripsPage = () => {
   const [detailOpen, setDetailOpen] = useState(false);
   const [templateManagerOpen, setTemplateManagerOpen] = useState(false);
 
-  const { data: templates = [] } = useTicketTemplates();
-  const { data: passengerNames = [] } = useTripPassengerNames();
-  const { data, isLoading } = useTrips({
+  useEffect(() => {
+    const paramId = searchParams.get("tripId");
+    if (paramId) {
+      const id = Number(paramId);
+      if (!Number.isNaN(id) && id > 0) {
+        setDetailTripId(id);
+        setDetailOpen(true);
+      }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("tripId");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [searchParams, setSearchParams]);
+
+  const filterParams = {
     search: search.trim() || undefined,
     tripType: tripType === "ALL" ? undefined : tripType,
     passengerName: passengerName === "ALL" ? undefined : passengerName,
+  };
+
+  const { data: templates = [] } = useTicketTemplates();
+  const { data: passengerNames = [] } = useTripPassengerNames();
+  const { data: summary } = useTripSummary(filterParams);
+  const { data, isLoading } = useTrips({
+    ...filterParams,
     page,
     size: pageSize,
   });
@@ -117,6 +148,64 @@ const TripsPage = () => {
           </Button>
         </div>
       </div>
+
+      {/* Summary bar */}
+      {summary && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
+            <div className="flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <TicketIcon className="size-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">
+                {t("trips.summary.totalCount")}
+              </div>
+              <div className="text-lg font-semibold leading-tight">
+                {summary.totalCount}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
+            <div className="flex size-9 items-center justify-center rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">
+              <TrainFrontIcon className="size-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">
+                {t("trips.summary.trainCount")}
+              </div>
+              <div className="text-lg font-semibold leading-tight">
+                {summary.trainCount}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
+            <div className="flex size-9 items-center justify-center rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+              <PlaneIcon className="size-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">
+                {t("trips.summary.flightCount")}
+              </div>
+              <div className="text-lg font-semibold leading-tight">
+                {summary.flightCount}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3">
+            <div className="flex size-9 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <WalletIcon className="size-4" />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground">
+                {t("trips.summary.totalPrice")}
+              </div>
+              <div className="text-lg font-semibold leading-tight">
+                {formatCurrency(summary.totalPrice)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">

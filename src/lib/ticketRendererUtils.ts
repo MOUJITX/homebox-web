@@ -142,8 +142,19 @@ export const evaluateBinding = (
   let allEmpty = true;
   const result = binding.replace(/\{\{([^}]+)\}\}/g, (_, expr: string) => {
     hadToken = true;
-    const parts = expr.split("|").map((s) => s.trim());
-    const val = resolvePath(data, parts[0]);
+    const parts = expr.split(/(?<!\|)\|(?!\|)/).map((s) => s.trim());
+    const candidates = parts[0]
+      .split("||")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    let val: unknown = undefined;
+    for (const candidate of candidates) {
+      const resolved = resolvePath(data, candidate);
+      if (resolved !== null && resolved !== undefined && resolved !== "") {
+        val = resolved;
+        break;
+      }
+    }
     if (val === null || val === undefined || val === "") {
       return "";
     }
@@ -418,11 +429,16 @@ export const TEMPLATE_FIELD_PRESETS: Record<
       binding: "{{passengerIdNo|mask}} {{passengerName}}",
     },
     { label: "票面红码", binding: "{{extra.ticketRedNumber}}" },
+    { label: "票面黑码", binding: "{{extra.ticketBlackNumber||ticketNumber}}" },
     { label: "电子客票号", binding: "{{ticketNumber}}" },
     { label: "票面标识", binding: "{{extra.marks}}", type: "badges" },
     { label: "乘车提示", binding: "{{extra.cardInfo}}" },
     { label: "底部提示", binding: "{{extra.cardTip}}" },
-    { label: "二维码", binding: "{{extra.qrCode}}", type: "qrcode" },
+    {
+      label: "二维码",
+      binding: "{{extra.qrCode||extra.ticketRedNumber||ticketNumber}}",
+      type: "qrcode",
+    },
   ],
   FLIGHT: [
     { label: "航空公司", binding: "{{carrierName}}" },
@@ -458,4 +474,87 @@ export const TEMPLATE_FIELD_PRESETS: Record<
     { label: "二维码", binding: "{{ticketNumber}}", type: "qrcode" },
     { label: "条形码", binding: "{{ticketNumber}}", type: "barcode" },
   ],
+};
+
+export const TRAIN_SLEEPER_CLASSES = [
+  "高级动卧",
+  "动卧",
+  "新空调硬卧",
+  "新空调软卧",
+  "新空调高级软卧",
+  "硬卧",
+  "软卧",
+  "高级软卧",
+  "一等卧",
+  "二等卧",
+  "一人软包",
+] as const;
+
+export const TRAIN_SEAT_CLASSES = [
+  "无座",
+  "商务座",
+  "特等座",
+  "优选一等座",
+  "一等座",
+  "二等座",
+  "新空调硬座",
+  "新空调软座",
+  "硬座",
+  "软座",
+  "一等软座",
+  "二等软座",
+  "硬卧代硬座",
+  "卧代一等座",
+  "卧代二等座",
+  ...TRAIN_SLEEPER_CLASSES,
+] as const;
+
+export const TRAIN_CAR_NUMBERS = [
+  "不对号入座",
+  "无座",
+  ...Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0")),
+  ...Array.from({ length: 8 }, (_, i) => `加${i + 1}`),
+] as const;
+
+export const TRAIN_SEAT_BEDS = ["上铺", "中铺", "下铺"] as const;
+
+export const TRAIN_CARD_INFOS = [
+  "",
+  ",已检",
+  "限乘当日当次车,",
+  ",始发改签 仅供报销使用",
+  "退票费,仅供报销使用",
+  ",仅供报销使用",
+  "仅供报销使用,加收0.0元",
+] as const;
+
+export const TRAIN_CARD_TIPS = [
+  "买票请到12306 发货请到95306,中国铁路祝您旅途愉快",
+  "报销凭证 遗失不补,退票改签时须交回车站",
+  "欢度国庆 祝福祖国,中国铁路祝您旅途愉快",
+] as const;
+
+export const isTrainSleeperClass = (seatClass?: string | null): boolean => {
+  if (!seatClass) return false;
+  return (TRAIN_SLEEPER_CLASSES as readonly string[]).includes(
+    seatClass.trim(),
+  );
+};
+
+export const composeTrainSeatNumber = (
+  carNumber?: string | null,
+  seatNo?: string | null,
+  seatBed?: string | null,
+  seatClass?: string | null,
+): string => {
+  const car = (carNumber ?? "").trim();
+  const seat = (seatNo ?? "").trim();
+  const bed = isTrainSleeperClass(seatClass) ? (seatBed ?? "").trim() : "";
+
+  if (car === "不对号入座" || car === "无座") {
+    return car;
+  }
+  const carPart = car ? (car.endsWith("车") ? car : `${car}车`) : "";
+  const seatPart = seat ? (seat.endsWith("号") ? seat : `${seat}号`) : "";
+  return `${carPart}${seatPart}${bed}`;
 };
