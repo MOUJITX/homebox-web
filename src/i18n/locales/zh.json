@@ -942,7 +942,8 @@
       "notification": "消息通知",
       "elasticsearch": "搜索",
       "douban": "豆瓣",
-      "oidc": "OIDC 登录"
+      "oidc": "OIDC 登录",
+      "version": "版本信息"
     },
     "qiniu": {
       "title": "七牛 OSS 配置",
@@ -1083,6 +1084,13 @@
       "disablePasswordLoginHint": "需先启用 OIDC 并填写完整的 Issuer、Client ID 与回调地址后才会生效。开启后所有用户（含移动端 App）都无法再用账号密码登录，请先确认 OIDC 能正常登录。",
       "testSuccess": "OIDC 提供方连接成功",
       "testFailed": "OIDC 提供方连接失败：{{message}}"
+    },
+    "version": {
+      "title": "版本信息",
+      "description": "当前部署的前端与后端版本号。",
+      "frontend": "前端版本",
+      "backend": "后端版本",
+      "unknown": "未知"
     },
     "saveSuccess": "设置保存成功",
     "saveFailed": "设置保存失败"

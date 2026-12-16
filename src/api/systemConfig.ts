@@ -25,8 +25,15 @@ export interface TestConnectionResponse {
   message: string;
 }
 
+export interface SystemVersionResponse {
+  version: string;
+}
+
 export const getSystemConfigGroup = (group: string) =>
   axios.get<SystemConfigGroupResponse>("/system-config", { params: { group } });
+
+export const getSystemVersion = () =>
+  axios.get<SystemVersionResponse>("/system-config/version");
 
 export const saveSystemConfigGroup = (
   group: string,
@@ -46,4 +53,7 @@ export const testDoubanConnection = () =>
   axios.post<TestConnectionResponse>("/system-config/test/douban");
 
 export const testOidcConnection = (overrides?: Record<string, string>) =>
-  axios.post<TestConnectionResponse>("/system-config/test/oidc", overrides ?? {});
+  axios.post<TestConnectionResponse>(
+    "/system-config/test/oidc",
+    overrides ?? {},
+  );

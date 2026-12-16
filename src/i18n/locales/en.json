@@ -773,7 +773,8 @@
       "notification": "Notifications",
       "elasticsearch": "Search",
       "douban": "Douban",
-      "oidc": "OIDC"
+      "oidc": "OIDC",
+      "version": "Version"
     },
     "qiniu": {
       "title": "Qiniu OSS Configuration",
@@ -914,6 +915,13 @@
       "disablePasswordLoginHint": "Only takes effect once OIDC is enabled and the issuer, client ID and redirect URI are all configured. After enabling, no user (including the mobile app) can sign in with a username and password, so make sure OIDC sign-in works first.",
       "testSuccess": "OIDC provider connection successful",
       "testFailed": "OIDC provider connection failed: {{message}}"
+    },
+    "version": {
+      "title": "Version Information",
+      "description": "Current deployed frontend and backend versions.",
+      "frontend": "Frontend Version",
+      "backend": "Backend Version",
+      "unknown": "Unknown"
     },
     "saveSuccess": "Settings saved successfully",
     "saveFailed": "Failed to save settings"

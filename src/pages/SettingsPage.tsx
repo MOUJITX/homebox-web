@@ -34,6 +34,7 @@ import AiModelsDialog from "@/components/settings/AiModelsDialog";
 import NotificationConfigCard from "@/components/settings/NotificationConfigCard";
 import ElasticsearchConfigCard from "@/components/settings/ElasticsearchConfigCard";
 import OidcConfigCard from "@/components/settings/OidcConfigCard";
+import VersionInfoCard from "@/components/settings/VersionInfoCard";
 
 interface ConfigGroupCardProps {
   readonly group: string;
@@ -375,7 +376,8 @@ type SettingsTab =
   | "notification"
   | "elasticsearch"
   | "douban"
-  | "oidc";
+  | "oidc"
+  | "version";
 
 const settingsTabs: { key: SettingsTab; label: string }[] = [
   { key: "storage", label: "settings.tabs.storage" },
@@ -384,6 +386,7 @@ const settingsTabs: { key: SettingsTab; label: string }[] = [
   { key: "elasticsearch", label: "settings.tabs.elasticsearch" },
   { key: "douban", label: "settings.tabs.douban" },
   { key: "oidc", label: "settings.tabs.oidc" },
+  { key: "version", label: "settings.tabs.version" },
 ];
 
 const SettingsPage = () => {
@@ -424,12 +427,12 @@ const SettingsPage = () => {
 
   return (
     <div className="mx-auto max-w-lg">
-      <div className="mb-6 flex border-b">
+      <div className="mb-6 flex overflow-x-auto border-b">
         {settingsTabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
               activeTab === tab.key
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -505,6 +508,12 @@ const SettingsPage = () => {
       {activeTab === "oidc" && (
         <div className="grid gap-6">
           <OidcConfigCard />
+        </div>
+      )}
+
+      {activeTab === "version" && (
+        <div className="grid gap-6">
+          <VersionInfoCard />
         </div>
       )}
     </div>
