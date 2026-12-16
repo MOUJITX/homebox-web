@@ -23,6 +23,7 @@ import SubscriptionsPage from "@/pages/SubscriptionsPage";
 import MedicalRecordsPage from "@/pages/MedicalRecordsPage";
 import ArchivesPage from "@/pages/ArchivesPage";
 import BooksPage from "@/pages/BooksPage";
+import TripsPage from "@/pages/TripsPage";
 
 const App = () => (
   <AuthProvider>
@@ -41,6 +42,7 @@ const App = () => (
           <Route path="/medical-records" element={<MedicalRecordsPage />} />
           <Route path="/archives" element={<ArchivesPage />} />
           <Route path="/books" element={<BooksPage />} />
+          <Route path="/trips" element={<TripsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route element={<RoleGuard requiredRole="root" />}>

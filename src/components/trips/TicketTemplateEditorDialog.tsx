@@ -1,0 +1,967 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Rnd } from "react-rnd";
+import { toast } from "sonner";
+import {
+  ImageIcon,
+  PlusIcon,
+  TrashIcon,
+  XIcon,
+  MoveUpIcon,
+  MoveDownIcon,
+} from "lucide-react";
+import type {
+  TicketCustomField,
+  TicketElement,
+  TicketElementType,
+  TicketLayoutConfig,
+  TicketTemplate,
+  TripType,
+} from "@/api/trips";
+import {
+  useCreateTicketTemplate,
+  useUpdateTicketTemplate,
+} from "@/hooks/queries/useTrips";
+import { getErrorMessage } from "@/lib/error";
+import {
+  parseLayoutConfig,
+  SAMPLE_TRIP_DATA,
+  TEMPLATE_FIELD_PRESETS,
+} from "@/lib/ticketRendererUtils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import FilePickerDialog from "@/components/shared/FilePickerDialog";
+import TicketCardRenderer from "./TicketCardRenderer";
+
+interface TicketTemplateEditorDialogProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly template?: TicketTemplate | null;
+}
+
+const ASPECT_PRESETS = [
+  { label: "横版车票 (1.50)", value: 1.498 },
+  { label: "横版登机牌 (2.40)", value: 2.4 },
+  { label: "竖版提示单 (0.52)", value: 0.52 },
+  { label: "竖版电子票 (0.65)", value: 0.65 },
+  { label: "卡片 (1.60)", value: 1.6 },
+];
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export const TicketTemplateEditorDialog = ({
+  open,
+  onOpenChange,
+  template,
+}: TicketTemplateEditorDialogProps) => {
+  const { t } = useTranslation();
+  const canvasRef = useRef<HTMLDivElement>(null);
+
+  const [name, setName] = useState("");
+  const [tripType, setTripType] = useState<TripType>("FLIGHT");
+  const [aspectRatio, setAspectRatio] = useState(2.4);
+  const [description, setDescription] = useState("");
+  const [backgroundFileId, setBackgroundFileId] = useState<number | null>(null);
+  const [backgroundUrl, setBackgroundUrl] = useState<string | null>(null);
+  const [clearBgFile, setClearBgFile] = useState(false);
+  const [layout, setLayout] = useState<TicketLayoutConfig>(() =>
+    parseLayoutConfig(null),
+  );
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [canvasSize, setCanvasSize] = useState({ width: 520, height: 217 });
+  const [bgPickerOpen, setBgPickerOpen] = useState(false);
+
+  const [newCustomKey, setNewCustomKey] = useState("");
+  const [newCustomLabel, setNewCustomLabel] = useState("");
+
+  const createMutation = useCreateTicketTemplate();
+  const updateMutation = useUpdateTicketTemplate();
+
+  useEffect(() => {
+    if (!open) return;
+    if (template) {
+      setName(template.name);
+      setTripType(template.tripType);
+      setAspectRatio(template.aspectRatio || 1.5);
+      setDescription(template.description ?? "");
+      setBackgroundFileId(template.backgroundFileId ?? null);
+      setBackgroundUrl(template.backgroundUrl ?? null);
+      setClearBgFile(false);
+      setLayout(parseLayoutConfig(template.layoutConfig));
+    } else {
+      setName("");
+      setTripType("FLIGHT");
+      setAspectRatio(2.4);
+      setDescription("");
+      setBackgroundFileId(null);
+      setBackgroundUrl(null);
+      setClearBgFile(false);
+      setLayout({
+        version: 1,
+        baseWidth: 560,
+        background: {
+          type: "solid",
+          color: "#ffffff",
+          borderColor: "#cbd5e1",
+          borderRadius: 12,
+        },
+        customFields: [],
+        elements: [
+          {
+            id: "header",
+            type: "rect",
+            label: "顶部色带",
+            x: 0,
+            y: 0,
+            w: 100,
+            h: 20,
+            backgroundColor: "#0f766e",
+          },
+          {
+            id: "carrier",
+            type: "text",
+            label: "承运人",
+            x: 4,
+            y: 4,
+            w: 50,
+            h: 12,
+            binding: "{{carrierName}}",
+            fontSize: 16,
+            fontWeight: "bold",
+            color: "#ffffff",
+            align: "left",
+          },
+          {
+            id: "route",
+            type: "text",
+            label: "出发-到达",
+            x: 4,
+            y: 28,
+            w: 60,
+            h: 18,
+            binding: "{{departurePlace}} → {{arrivalPlace}}",
+            fontSize: 22,
+            fontWeight: "bold",
+            color: "#0f172a",
+            align: "left",
+          },
+          {
+            id: "barcode",
+            type: "barcode",
+            label: "条形码",
+            x: 4,
+            y: 78,
+            w: 64,
+            h: 16,
+            binding: "{{extra.barcode}}",
+            color: "#0f172a",
+          },
+        ],
+      });
+    }
+    setSelectedId(null);
+  }, [open, template]);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const syncSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setCanvasSize({ width: rect.width, height: rect.height });
+      }
+    };
+    syncSize();
+    const obs = new ResizeObserver(syncSize);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [aspectRatio, open]);
+
+  const selectedElement = useMemo(
+    () => layout.elements.find((e) => e.id === selectedId) ?? null,
+    [layout.elements, selectedId],
+  );
+
+  const updateElement = (id: string, patch: Partial<TicketElement>) => {
+    setLayout((prev) => ({
+      ...prev,
+      elements: prev.elements.map((el) =>
+        el.id === id ? { ...el, ...patch } : el,
+      ),
+    }));
+  };
+
+  const removeElement = (id: string) => {
+    setLayout((prev) => ({
+      ...prev,
+      elements: prev.elements.filter((el) => el.id !== id),
+    }));
+    if (selectedId === id) setSelectedId(null);
+  };
+
+  const moveElementOrder = (id: string, delta: -1 | 1) => {
+    setLayout((prev) => {
+      const idx = prev.elements.findIndex((e) => e.id === id);
+      const nextIdx = idx + delta;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= prev.elements.length)
+        return prev;
+      const copy = [...prev.elements];
+      const [item] = copy.splice(idx, 1);
+      copy.splice(nextIdx, 0, item);
+      return { ...prev, elements: copy };
+    });
+  };
+
+  const addElement = (
+    type: TicketElementType,
+    label: string,
+    binding?: string,
+  ) => {
+    const id = `el-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const defaults: TicketElement = {
+      id,
+      type,
+      label,
+      x: 10,
+      y: 35,
+      w:
+        type === "qrcode"
+          ? 18
+          : type === "barcode"
+            ? 50
+            : type === "divider"
+              ? 80
+              : 32,
+      h:
+        type === "qrcode"
+          ? 28
+          : type === "barcode"
+            ? 15
+            : type === "divider"
+              ? 1
+              : type === "rect"
+                ? 14
+                : 10,
+      binding: binding ?? (type === "text" ? label : undefined),
+      fontSize: 13,
+      fontWeight: "semibold",
+      color: "#111827",
+      align: "left",
+      backgroundColor: type === "rect" ? "#1e3a8a" : undefined,
+      dashed: type === "divider" ? true : undefined,
+      orientation: type === "divider" ? "horizontal" : undefined,
+    };
+    setLayout((prev) => ({ ...prev, elements: [...prev.elements, defaults] }));
+    setSelectedId(id);
+  };
+
+  const addCustomField = () => {
+    const key = newCustomKey.trim().replace(/[^a-zA-Z0-9_]/g, "");
+    const label = newCustomLabel.trim();
+    if (!key || !label) return;
+    const existing = layout.customFields ?? [];
+    if (existing.some((f) => f.key === key)) {
+      toast.error(t("trips.designer.duplicateFieldKey"));
+      return;
+    }
+    const nextFields: TicketCustomField[] = [...existing, { key, label }];
+    setLayout((prev) => ({ ...prev, customFields: nextFields }));
+    addElement("text", label, `{{extra.${key}}}`);
+    setNewCustomKey("");
+    setNewCustomLabel("");
+  };
+
+  const removeCustomField = (key: string) => {
+    setLayout((prev) => ({
+      ...prev,
+      customFields: (prev.customFields ?? []).filter((f) => f.key !== key),
+    }));
+  };
+
+  const sampleData = useMemo(() => {
+    const base = SAMPLE_TRIP_DATA[tripType];
+    const customExtras: Record<string, unknown> = {};
+    for (const f of layout.customFields ?? []) {
+      customExtras[f.key] = f.placeholder || f.label;
+    }
+    return {
+      ...base,
+      extra: { ...(base.extra ?? {}), ...customExtras },
+    };
+  }, [tripType, layout.customFields]);
+
+  const handleSave = async () => {
+    if (!name.trim()) {
+      toast.error(t("trips.designer.nameRequired"));
+      return;
+    }
+    const serialized = JSON.stringify(layout);
+    try {
+      if (template) {
+        await updateMutation.mutateAsync({
+          id: template.id,
+          data: {
+            name: name.trim(),
+            tripType,
+            aspectRatio,
+            backgroundColor: layout.background.color ?? "#ffffff",
+            backgroundFileId: clearBgFile ? null : backgroundFileId,
+            clearBackgroundFile: clearBgFile,
+            layoutConfig: serialized,
+            description: description.trim() || null,
+          },
+        });
+        toast.success(t("trips.designer.updateSuccess"));
+      } else {
+        await createMutation.mutateAsync({
+          name: name.trim(),
+          tripType,
+          aspectRatio,
+          backgroundColor: layout.background.color ?? "#ffffff",
+          backgroundFileId,
+          layoutConfig: serialized,
+          description: description.trim() || null,
+        });
+        toast.success(t("trips.designer.createSuccess"));
+      }
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    }
+  };
+
+  const saving = createMutation.isPending || updateMutation.isPending;
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {template
+                ? t("trips.designer.editTitle")
+                : t("trips.designer.createTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("trips.designer.subtitle")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            {/* Left: Visual Drag-and-Drop Canvas */}
+            <div className="flex flex-col gap-4 lg:col-span-7">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="grid gap-1">
+                  <Label>{t("trips.designer.templateName")} *</Label>
+                  <Input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t("trips.designer.templateNamePlaceholder")}
+                  />
+                </div>
+                <div className="grid gap-1">
+                  <Label>{t("trips.fields.tripType")}</Label>
+                  <Select
+                    value={tripType}
+                    onValueChange={(v) => setTripType(v as TripType)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue>{t(`trips.types.${tripType}`)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="TRAIN">
+                        {t("trips.types.TRAIN")}
+                      </SelectItem>
+                      <SelectItem value="FLIGHT">
+                        {t("trips.types.FLIGHT")}
+                      </SelectItem>
+                      <SelectItem value="OTHER">
+                        {t("trips.types.OTHER")}
+                      </SelectItem>
+                    </SelectPopup>
+                  </Select>
+                </div>
+                <div className="grid gap-1">
+                  <Label>{t("trips.designer.aspectRatio")}</Label>
+                  <Input
+                    type="number"
+                    step="0.05"
+                    min="0.3"
+                    max="4"
+                    value={aspectRatio}
+                    onChange={(e) =>
+                      setAspectRatio(
+                        Math.max(0.3, Number(e.target.value) || 1.5),
+                      )
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {ASPECT_PRESETS.map((p) => (
+                  <Button
+                    key={p.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={() => setAspectRatio(p.value)}
+                  >
+                    {p.label}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Interactive Canvas */}
+              <div
+                className="flex min-h-[280px] items-center justify-center rounded-lg border bg-muted/40 p-6"
+                onClick={() => setSelectedId(null)}
+              >
+                <div
+                  ref={canvasRef}
+                  className="relative w-full"
+                  style={{
+                    maxWidth: aspectRatio < 0.8 ? "270px" : "560px",
+                    aspectRatio: String(aspectRatio),
+                  }}
+                >
+                  <TicketCardRenderer
+                    layoutOverride={layout}
+                    aspectRatioOverride={aspectRatio}
+                    backgroundUrlOverride={clearBgFile ? null : backgroundUrl}
+                    data={sampleData}
+                  />
+                  {/* Interactive react-rnd drag/resize overlay */}
+                  {layout.elements.map((el) => {
+                    const pxX = (el.x / 100) * canvasSize.width;
+                    const pxY = (el.y / 100) * canvasSize.height;
+                    const pxW = Math.max(12, (el.w / 100) * canvasSize.width);
+                    const pxH = Math.max(8, (el.h / 100) * canvasSize.height);
+                    const isSelected = selectedId === el.id;
+
+                    return (
+                      <Rnd
+                        key={el.id}
+                        bounds="parent"
+                        size={{ width: pxW, height: pxH }}
+                        position={{ x: pxX, y: pxY }}
+                        onMouseDown={(e) => {
+                          e.stopPropagation();
+                          setSelectedId(el.id);
+                        }}
+                        onDragStop={(_, d) => {
+                          updateElement(el.id, {
+                            x: round2((d.x / canvasSize.width) * 100),
+                            y: round2((d.y / canvasSize.height) * 100),
+                          });
+                        }}
+                        onResizeStop={(_, __, ref, ___, pos) => {
+                          updateElement(el.id, {
+                            w: round2(
+                              (ref.offsetWidth / canvasSize.width) * 100,
+                            ),
+                            h: round2(
+                              (ref.offsetHeight / canvasSize.height) * 100,
+                            ),
+                            x: round2((pos.x / canvasSize.width) * 100),
+                            y: round2((pos.y / canvasSize.height) * 100),
+                          });
+                        }}
+                        className={
+                          isSelected
+                            ? "z-20 cursor-move border-2 border-primary bg-primary/10"
+                            : "z-10 cursor-move border border-transparent hover:border-primary/50"
+                        }
+                      >
+                        <div className="h-full w-full" />
+                      </Rnd>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Background & Decoration Settings */}
+              <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm sm:grid-cols-4">
+                <div className="grid gap-1">
+                  <Label className="text-xs">
+                    {t("trips.designer.bgType")}
+                  </Label>
+                  <Select
+                    value={layout.background.type}
+                    onValueChange={(v) =>
+                      setLayout((prev) => ({
+                        ...prev,
+                        background: {
+                          ...prev.background,
+                          type: v as "solid" | "gradient" | "image",
+                        },
+                      }))
+                    }
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue>{layout.background.type}</SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="solid">纯色</SelectItem>
+                      <SelectItem value="gradient">渐变</SelectItem>
+                    </SelectPopup>
+                  </Select>
+                </div>
+
+                <div className="grid gap-1">
+                  <Label className="text-xs">
+                    {layout.background.type === "gradient"
+                      ? t("trips.designer.gradientFrom")
+                      : t("trips.designer.bgColor")}
+                  </Label>
+                  <Input
+                    type="color"
+                    className="h-8 p-1"
+                    value={
+                      layout.background.type === "gradient"
+                        ? (layout.background.gradientFrom ?? "#cce6f8")
+                        : (layout.background.color ?? "#ffffff")
+                    }
+                    onChange={(e) =>
+                      setLayout((prev) => ({
+                        ...prev,
+                        background:
+                          prev.background.type === "gradient"
+                            ? {
+                                ...prev.background,
+                                gradientFrom: e.target.value,
+                                color: e.target.value,
+                              }
+                            : { ...prev.background, color: e.target.value },
+                      }))
+                    }
+                  />
+                </div>
+
+                {layout.background.type === "gradient" && (
+                  <div className="grid gap-1">
+                    <Label className="text-xs">
+                      {t("trips.designer.gradientTo")}
+                    </Label>
+                    <Input
+                      type="color"
+                      className="h-8 p-1"
+                      value={layout.background.gradientTo ?? "#f8fafc"}
+                      onChange={(e) =>
+                        setLayout((prev) => ({
+                          ...prev,
+                          background: {
+                            ...prev.background,
+                            gradientTo: e.target.value,
+                          },
+                        }))
+                      }
+                    />
+                  </div>
+                )}
+
+                <div className="grid gap-1">
+                  <Label className="text-xs">
+                    {t("trips.designer.bgImage")}
+                  </Label>
+                  <div className="flex gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 flex-1 text-xs"
+                      onClick={() => setBgPickerOpen(true)}
+                    >
+                      <ImageIcon className="mr-1 size-3.5" />
+                      {backgroundFileId && !clearBgFile
+                        ? t("trips.designer.changeBg")
+                        : t("trips.designer.pickBg")}
+                    </Button>
+                    {backgroundFileId && !clearBgFile && (
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8"
+                        onClick={() => {
+                          setClearBgFile(true);
+                          setBackgroundUrl(null);
+                        }}
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Insert Elements */}
+              <div className="grid gap-2 rounded-lg border p-3">
+                <div className="text-xs font-semibold text-muted-foreground">
+                  {t("trips.designer.addElement")}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {TEMPLATE_FIELD_PRESETS[tripType].map((preset) => (
+                    <Button
+                      key={preset.label}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      onClick={() =>
+                        addElement(
+                          preset.type ?? "text",
+                          preset.label,
+                          preset.binding,
+                        )
+                      }
+                    >
+                      <PlusIcon className="mr-1 size-3" />
+                      {preset.label}
+                    </Button>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 text-xs"
+                    onClick={() => addElement("text", "自定义文本", "固定文案")}
+                  >
+                    + 文本
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 text-xs"
+                    onClick={() => addElement("rect", "装饰色块")}
+                  >
+                    + 色块
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 text-xs"
+                    onClick={() => addElement("divider", "虚线分隔")}
+                  >
+                    + 分隔线
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 text-xs"
+                    onClick={() => addElement("arrow", "方向箭头")}
+                  >
+                    + 箭头
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Element Inspector & Custom Fields */}
+            <div className="flex flex-col gap-4 lg:col-span-5">
+              {selectedElement ? (
+                <div className="grid gap-3 rounded-lg border p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">
+                      {t("trips.designer.elementInspector")}:{" "}
+                      {selectedElement.label || selectedElement.type}
+                    </span>
+                    <div className="flex gap-1">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        onClick={() => moveElementOrder(selectedElement.id, 1)}
+                      >
+                        <MoveUpIcon className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        onClick={() => moveElementOrder(selectedElement.id, -1)}
+                      >
+                        <MoveDownIcon className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="destructive"
+                        className="h-7 w-7"
+                        onClick={() => removeElement(selectedElement.id)}
+                      >
+                        <TrashIcon className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {(["x", "y", "w", "h"] as const).map((axis) => (
+                      <div key={axis} className="grid gap-1">
+                        <Label className="text-xs uppercase">{axis}%</Label>
+                        <Input
+                          type="number"
+                          step="0.5"
+                          className="h-8 text-xs"
+                          value={selectedElement[axis]}
+                          onChange={(e) =>
+                            updateElement(selectedElement.id, {
+                              [axis]: Number(e.target.value) || 0,
+                            })
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {selectedElement.type !== "rect" &&
+                    selectedElement.type !== "divider" &&
+                    selectedElement.type !== "arrow" && (
+                      <div className="grid gap-1">
+                        <Label className="text-xs">
+                          {t("trips.designer.binding")}
+                        </Label>
+                        <Input
+                          className="h-8 font-mono text-xs"
+                          value={selectedElement.binding ?? ""}
+                          onChange={(e) =>
+                            updateElement(selectedElement.id, {
+                              binding: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+
+                  <div className="grid grid-cols-3 gap-2">
+                    {selectedElement.type === "text" && (
+                      <>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.fontSize")}
+                          </Label>
+                          <Input
+                            type="number"
+                            className="h-8 text-xs"
+                            value={selectedElement.fontSize ?? 12}
+                            onChange={(e) =>
+                              updateElement(selectedElement.id, {
+                                fontSize: Number(e.target.value) || 12,
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.fontWeight")}
+                          </Label>
+                          <Select
+                            value={selectedElement.fontWeight ?? "normal"}
+                            onValueChange={(v) =>
+                              updateElement(selectedElement.id, {
+                                fontWeight: v as "normal" | "semibold" | "bold",
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {selectedElement.fontWeight ?? "normal"}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="normal">normal</SelectItem>
+                              <SelectItem value="semibold">semibold</SelectItem>
+                              <SelectItem value="bold">bold</SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.align")}
+                          </Label>
+                          <Select
+                            value={selectedElement.align ?? "left"}
+                            onValueChange={(v) =>
+                              updateElement(selectedElement.id, {
+                                align: v as "left" | "center" | "right",
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {selectedElement.align ?? "left"}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="left">left</SelectItem>
+                              <SelectItem value="center">center</SelectItem>
+                              <SelectItem value="right">right</SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="grid gap-1">
+                      <Label className="text-xs">
+                        {t("trips.designer.color")}
+                      </Label>
+                      <Input
+                        type="color"
+                        className="h-8 p-1"
+                        value={
+                          selectedElement.type === "rect"
+                            ? (selectedElement.backgroundColor ?? "#1e3a8a")
+                            : (selectedElement.color ?? "#111827")
+                        }
+                        onChange={(e) =>
+                          updateElement(
+                            selectedElement.id,
+                            selectedElement.type === "rect"
+                              ? { backgroundColor: e.target.value }
+                              : { color: e.target.value },
+                          )
+                        }
+                      />
+                    </div>
+
+                    <div className="grid gap-1">
+                      <Label className="text-xs">
+                        {t("trips.designer.rotation")}
+                      </Label>
+                      <Input
+                        type="number"
+                        className="h-8 text-xs"
+                        value={selectedElement.rotation ?? 0}
+                        onChange={(e) =>
+                          updateElement(selectedElement.id, {
+                            rotation: Number(e.target.value) || 0,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
+                  {t("trips.designer.selectHint")}
+                </div>
+              )}
+
+              {/* Custom Fields for Extensibility */}
+              <div className="grid gap-2 rounded-lg border p-3">
+                <div className="text-xs font-semibold text-muted-foreground">
+                  {t("trips.designer.customFieldsTitle")}
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    className="h-8 text-xs"
+                    placeholder="key (e.g. hall)"
+                    value={newCustomKey}
+                    onChange={(e) => setNewCustomKey(e.target.value)}
+                  />
+                  <Input
+                    className="h-8 text-xs"
+                    placeholder="显示名称 (如 影厅)"
+                    value={newCustomLabel}
+                    onChange={(e) => setNewCustomLabel(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 shrink-0"
+                    onClick={addCustomField}
+                  >
+                    <PlusIcon className="size-3.5" />
+                  </Button>
+                </div>
+                {(layout.customFields ?? []).length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {(layout.customFields ?? []).map((f) => (
+                      <span
+                        key={f.key}
+                        className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-0.5 text-xs"
+                      >
+                        {f.label} ({f.key})
+                        <button
+                          type="button"
+                          onClick={() => removeCustomField(f.key)}
+                        >
+                          <XIcon className="size-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid gap-1">
+                <Label className="text-xs">
+                  {t("trips.designer.description")}
+                </Label>
+                <Input
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+
+              <DialogFooter className="mt-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => onOpenChange(false)}
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button type="button" onClick={handleSave} disabled={saving}>
+                  {saving ? t("common.saving") : t("common.save")}
+                </Button>
+              </DialogFooter>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <FilePickerDialog
+        open={bgPickerOpen}
+        onClose={() => setBgPickerOpen(false)}
+        onSelect={(files) => {
+          const picked = files[0];
+          if (picked) {
+            setBackgroundFileId(picked.id);
+            setBackgroundUrl(`/api/files/${picked.id}/preview`);
+            setClearBgFile(false);
+          }
+          setBgPickerOpen(false);
+        }}
+        accept="image/*"
+        multiple={false}
+      />
+    </>
+  );
+};
+
+export default TicketTemplateEditorDialog;

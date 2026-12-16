@@ -1,0 +1,788 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { FileUpIcon, SparklesIcon, LoaderIcon } from "lucide-react";
+import {
+  parseTripFile,
+  parseTripText,
+  type CreateTripPayload,
+  type TicketTemplate,
+  type TripDetail,
+  type TripType,
+} from "@/api/trips";
+import {
+  useCreateTrip,
+  useTicketTemplates,
+  useTripSuggestions,
+  useUpdateTrip,
+} from "@/hooks/queries/useTrips";
+import { getErrorMessage } from "@/lib/error";
+import {
+  parseExtraData,
+  parseLayoutConfig,
+  type TicketRenderData,
+} from "@/lib/ticketRendererUtils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import TicketCardRenderer from "./TicketCardRenderer";
+
+const TRAIN_MARKS = ["网", "惠", "学", "折", "孩", "现", "支", "微"] as const;
+
+interface TripFormDialogProps {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly editTrip?: TripDetail | null;
+}
+
+const toDateTimeLocal = (iso?: string | null) => {
+  if (!iso) return "";
+  return iso.slice(0, 16);
+};
+
+const toBackendDateTime = (local: string) => {
+  if (!local) return "";
+  return local.length === 16 ? `${local}:00` : local;
+};
+
+export const TripFormDialog = ({
+  open,
+  onOpenChange,
+  editTrip,
+}: TripFormDialogProps) => {
+  const { t } = useTranslation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [tripType, setTripType] = useState<TripType>("TRAIN");
+  const [templateId, setTemplateId] = useState<number | null>(null);
+  const [departurePlace, setDeparturePlace] = useState("");
+  const [departureCode, setDepartureCode] = useState("");
+  const [arrivalPlace, setArrivalPlace] = useState("");
+  const [arrivalCode, setArrivalCode] = useState("");
+  const [departureTime, setDepartureTime] = useState("");
+  const [arrivalTime, setArrivalTime] = useState("");
+  const [carrierNumber, setCarrierNumber] = useState("");
+  const [carrierName, setCarrierName] = useState("");
+  const [seatClass, setSeatClass] = useState("");
+  const [seatNumber, setSeatNumber] = useState("");
+  const [passengerName, setPassengerName] = useState("");
+  const [passengerIdNo, setPassengerIdNo] = useState("");
+  const [price, setPrice] = useState("");
+  const [ticketNumber, setTicketNumber] = useState("");
+  const [remark, setRemark] = useState("");
+  const [extra, setExtra] = useState<Record<string, unknown>>({});
+
+  const [parsing, setParsing] = useState(false);
+  const [showTextImport, setShowTextImport] = useState(false);
+  const [importText, setImportText] = useState("");
+
+  const { data: allTemplates = [] } = useTicketTemplates();
+  const { data: suggestions } = useTripSuggestions(tripType);
+  const createMutation = useCreateTrip();
+  const updateMutation = useUpdateTrip();
+
+  const typeTemplates = useMemo(
+    () => allTemplates.filter((tpl) => tpl.tripType === tripType),
+    [allTemplates, tripType],
+  );
+
+  const selectedTemplate: TicketTemplate | null = useMemo(() => {
+    if (templateId != null) {
+      return allTemplates.find((tpl) => tpl.id === templateId) ?? null;
+    }
+    return (
+      typeTemplates.find((tpl) => tpl.isDefault) ?? typeTemplates[0] ?? null
+    );
+  }, [allTemplates, templateId, typeTemplates]);
+
+  const customFields = useMemo(
+    () => parseLayoutConfig(selectedTemplate?.layoutConfig).customFields ?? [],
+    [selectedTemplate?.layoutConfig],
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    if (editTrip) {
+      setTripType(editTrip.tripType);
+      setTemplateId(editTrip.template?.id ?? null);
+      setDeparturePlace(editTrip.departurePlace);
+      setDepartureCode(editTrip.departureCode ?? "");
+      setArrivalPlace(editTrip.arrivalPlace);
+      setArrivalCode(editTrip.arrivalCode ?? "");
+      setDepartureTime(toDateTimeLocal(editTrip.departureTime));
+      setArrivalTime(toDateTimeLocal(editTrip.arrivalTime));
+      setCarrierNumber(editTrip.carrierNumber ?? "");
+      setCarrierName(editTrip.carrierName ?? "");
+      setSeatClass(editTrip.seatClass ?? "");
+      setSeatNumber(editTrip.seatNumber ?? "");
+      setPassengerName(editTrip.passengerName ?? "");
+      setPassengerIdNo(editTrip.passengerIdNo ?? "");
+      setPrice(editTrip.price != null ? String(editTrip.price) : "");
+      setTicketNumber(editTrip.ticketNumber ?? "");
+      setRemark(editTrip.remark ?? "");
+      setExtra(parseExtraData(editTrip.extraData));
+    } else {
+      const now = new Date();
+      const defaultDt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T09:00`;
+      setTripType("TRAIN");
+      setTemplateId(null);
+      setDeparturePlace("");
+      setDepartureCode("");
+      setArrivalPlace("");
+      setArrivalCode("");
+      setDepartureTime(defaultDt);
+      setArrivalTime("");
+      setCarrierNumber("");
+      setCarrierName("");
+      setSeatClass("");
+      setSeatNumber("");
+      setPassengerName("");
+      setPassengerIdNo("");
+      setPrice("");
+      setTicketNumber("");
+      setRemark("");
+      setExtra({
+        cardTip: "买票请到12306 发货请到95306,中国铁路祝您旅途愉快",
+      });
+    }
+    setShowTextImport(false);
+    setImportText("");
+  }, [open, editTrip]);
+
+  const handleTripTypeChange = (nextType: TripType) => {
+    setTripType(nextType);
+    const defaultTpl =
+      allTemplates.find((tpl) => tpl.tripType === nextType && tpl.isDefault) ??
+      allTemplates.find((tpl) => tpl.tripType === nextType) ??
+      null;
+    setTemplateId(defaultTpl?.id ?? null);
+  };
+
+  const setExtraField = (key: string, value: unknown) => {
+    setExtra((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const toggleTrainMark = (mark: string) => {
+    const current = Array.isArray(extra.marks) ? (extra.marks as string[]) : [];
+    const next = current.includes(mark)
+      ? current.filter((m) => m !== mark)
+      : [...current, mark];
+    setExtraField("marks", next);
+  };
+
+  const applyParseResult = (
+    res: Awaited<ReturnType<typeof parseTripFile>>["data"],
+  ) => {
+    if (res.tripType) setTripType(res.tripType);
+    if (res.suggestedTemplateId) setTemplateId(res.suggestedTemplateId);
+    if (res.departurePlace) setDeparturePlace(res.departurePlace);
+    if (res.departureCode) setDepartureCode(res.departureCode);
+    if (res.arrivalPlace) setArrivalPlace(res.arrivalPlace);
+    if (res.arrivalCode) setArrivalCode(res.arrivalCode);
+    if (res.departureTime) setDepartureTime(toDateTimeLocal(res.departureTime));
+    if (res.arrivalTime) setArrivalTime(toDateTimeLocal(res.arrivalTime));
+    if (res.carrierNumber) setCarrierNumber(res.carrierNumber);
+    if (res.carrierName) setCarrierName(res.carrierName);
+    if (res.seatClass) setSeatClass(res.seatClass);
+    if (res.seatNumber) setSeatNumber(res.seatNumber);
+    if (res.passengerName) setPassengerName(res.passengerName);
+    if (res.passengerIdNo) setPassengerIdNo(res.passengerIdNo);
+    if (res.price != null) setPrice(String(res.price));
+    if (res.ticketNumber) setTicketNumber(res.ticketNumber);
+    if (res.remark) setRemark(res.remark);
+    if (res.extraData) {
+      setExtra((prev) => ({ ...prev, ...parseExtraData(res.extraData) }));
+    }
+  };
+
+  const handleFileUploadParse = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setParsing(true);
+    try {
+      const { data } = await parseTripFile(file);
+      applyParseResult(data);
+      toast.success(t("trips.parseSuccess"));
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("trips.parseFailed"));
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handleTextParse = async () => {
+    if (!importText.trim()) return;
+    setParsing(true);
+    try {
+      const { data } = await parseTripText(importText.trim());
+      applyParseResult(data);
+      setShowTextImport(false);
+      toast.success(t("trips.parseSuccess"));
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("trips.parseFailed"));
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const handlePlaceBlur = (
+    value: string,
+    setCode: (v: string) => void,
+    currentCode: string,
+  ) => {
+    if (currentCode || !suggestions?.places) return;
+    const match = suggestions.places.find((p) => p.name === value.trim());
+    if (match?.code) setCode(match.code);
+  };
+
+  const handlePassengerBlur = (value: string) => {
+    if (passengerIdNo || !suggestions?.passengers) return;
+    const match = suggestions.passengers.find((p) => p.name === value.trim());
+    if (match?.idNo) setPassengerIdNo(match.idNo);
+  };
+
+  const previewData: TicketRenderData = {
+    tripType,
+    departurePlace: departurePlace || "出发地",
+    departureCode: departureCode || "",
+    arrivalPlace: arrivalPlace || "目的地",
+    arrivalCode: arrivalCode || "",
+    departureTime: departureTime ? toBackendDateTime(departureTime) : null,
+    arrivalTime: arrivalTime ? toBackendDateTime(arrivalTime) : null,
+    carrierNumber,
+    carrierName,
+    seatClass,
+    seatNumber,
+    passengerName,
+    passengerIdNo,
+    price: price ? Number(price) : null,
+    ticketNumber,
+    remark,
+    extra,
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!departurePlace.trim() || !arrivalPlace.trim() || !departureTime) {
+      toast.error(t("trips.requiredFields"));
+      return;
+    }
+
+    const payload: CreateTripPayload = {
+      tripType,
+      templateId: selectedTemplate?.id ?? null,
+      departurePlace: departurePlace.trim(),
+      departureCode: departureCode.trim() || null,
+      arrivalPlace: arrivalPlace.trim(),
+      arrivalCode: arrivalCode.trim() || null,
+      departureTime: toBackendDateTime(departureTime),
+      arrivalTime: arrivalTime ? toBackendDateTime(arrivalTime) : null,
+      carrierNumber: carrierNumber.trim() || null,
+      carrierName: carrierName.trim() || null,
+      seatClass: seatClass.trim() || null,
+      seatNumber: seatNumber.trim() || null,
+      passengerName: passengerName.trim() || null,
+      passengerIdNo: passengerIdNo.trim() || null,
+      price: price ? Number(price) : null,
+      ticketNumber: ticketNumber.trim() || null,
+      remark: remark.trim() || null,
+      extraData: JSON.stringify(extra),
+    };
+
+    try {
+      if (editTrip) {
+        await updateMutation.mutateAsync({ id: editTrip.id, data: payload });
+        toast.success(t("trips.updateSuccess"));
+      } else {
+        await createMutation.mutateAsync(payload);
+        toast.success(t("trips.createSuccess"));
+      }
+      onOpenChange(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    }
+  };
+
+  const saving = createMutation.isPending || updateMutation.isPending;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-5xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {editTrip ? t("trips.edit") : t("trips.create")}
+          </DialogTitle>
+          <DialogDescription>{t("trips.formDescription")}</DialogDescription>
+        </DialogHeader>
+
+        {!editTrip && (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 p-3">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".ofd,.pdf,.xml"
+              className="hidden"
+              onChange={handleFileUploadParse}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={parsing}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {parsing ? (
+                <LoaderIcon className="mr-1.5 size-4 animate-spin" />
+              ) : (
+                <FileUpIcon className="mr-1.5 size-4" />
+              )}
+              {t("trips.importFile")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={parsing}
+              onClick={() => setShowTextImport((v) => !v)}
+            >
+              <SparklesIcon className="mr-1.5 size-4" />
+              {t("trips.importText")}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {t("trips.importHint")}
+            </span>
+            {showTextImport && (
+              <div className="mt-2 flex w-full flex-col gap-2">
+                <textarea
+                  rows={3}
+                  value={importText}
+                  onChange={(e) => setImportText(e.target.value)}
+                  placeholder={t("trips.importTextPlaceholder")}
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                />
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={parsing || !importText.trim()}
+                    onClick={handleTextParse}
+                  >
+                    {t("trips.parseNow")}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-4 lg:col-span-7">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.tripType")}</Label>
+                <Select
+                  value={tripType}
+                  onValueChange={(v) => handleTripTypeChange(v as TripType)}
+                >
+                  <SelectTrigger>
+                    <SelectValue>{t(`trips.types.${tripType}`)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    <SelectItem value="TRAIN">
+                      {t("trips.types.TRAIN")}
+                    </SelectItem>
+                    <SelectItem value="FLIGHT">
+                      {t("trips.types.FLIGHT")}
+                    </SelectItem>
+                    <SelectItem value="OTHER">
+                      {t("trips.types.OTHER")}
+                    </SelectItem>
+                  </SelectPopup>
+                </Select>
+              </div>
+
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.template")}</Label>
+                <Select
+                  value={selectedTemplate ? String(selectedTemplate.id) : ""}
+                  onValueChange={(v) => setTemplateId(Number(v))}
+                >
+                  <SelectTrigger>
+                    <SelectValue>
+                      {selectedTemplate?.name ?? t("trips.selectTemplate")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {typeTemplates.map((tpl) => (
+                      <SelectItem key={tpl.id} value={String(tpl.id)}>
+                        {tpl.name}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.departurePlace")} *</Label>
+                <Input
+                  list="trip-places-list"
+                  value={departurePlace}
+                  onChange={(e) => setDeparturePlace(e.target.value)}
+                  onBlur={() =>
+                    handlePlaceBlur(
+                      departurePlace,
+                      setDepartureCode,
+                      departureCode,
+                    )
+                  }
+                  required
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.departureCode")}</Label>
+                <Input
+                  value={departureCode}
+                  onChange={(e) => setDepartureCode(e.target.value)}
+                  placeholder={tripType === "FLIGHT" ? "XIY / HGH" : "Wenling"}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.arrivalPlace")} *</Label>
+                <Input
+                  list="trip-places-list"
+                  value={arrivalPlace}
+                  onChange={(e) => setArrivalPlace(e.target.value)}
+                  onBlur={() =>
+                    handlePlaceBlur(arrivalPlace, setArrivalCode, arrivalCode)
+                  }
+                  required
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.arrivalCode")}</Label>
+                <Input
+                  value={arrivalCode}
+                  onChange={(e) => setArrivalCode(e.target.value)}
+                  placeholder={
+                    tripType === "FLIGHT" ? "PEK / PVG" : "Hangzhoudong"
+                  }
+                />
+              </div>
+            </div>
+
+            <datalist id="trip-places-list">
+              {suggestions?.places.map((p) => (
+                <option key={p.name} value={p.name} />
+              ))}
+            </datalist>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.departureTime")} *</Label>
+                <Input
+                  type="datetime-local"
+                  value={departureTime}
+                  onChange={(e) => setDepartureTime(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.arrivalTime")}</Label>
+                <Input
+                  type="datetime-local"
+                  value={arrivalTime}
+                  onChange={(e) => setArrivalTime(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.carrierNumber")}</Label>
+                <Input
+                  value={carrierNumber}
+                  onChange={(e) => setCarrierNumber(e.target.value)}
+                  placeholder={tripType === "FLIGHT" ? "MF8258" : "G9314"}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.carrierName")}</Label>
+                <Input
+                  list="trip-carriers-list"
+                  value={carrierName}
+                  onChange={(e) => setCarrierName(e.target.value)}
+                  placeholder={tripType === "FLIGHT" ? "厦门航空" : "中国铁路"}
+                />
+                <datalist id="trip-carriers-list">
+                  {suggestions?.carriers.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.seatClass")}</Label>
+                <Input
+                  value={seatClass}
+                  onChange={(e) => setSeatClass(e.target.value)}
+                  placeholder={tripType === "FLIGHT" ? "经济舱" : "二等座"}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.seatNumber")}</Label>
+                <Input
+                  value={seatNumber}
+                  onChange={(e) => setSeatNumber(e.target.value)}
+                  placeholder={tripType === "FLIGHT" ? "18A" : "02车16F号"}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.price")}</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.passengerName")}</Label>
+                <Input
+                  list="trip-passengers-list"
+                  value={passengerName}
+                  onChange={(e) => setPassengerName(e.target.value)}
+                  onBlur={() => handlePassengerBlur(passengerName)}
+                />
+                <datalist id="trip-passengers-list">
+                  {suggestions?.passengers.map((p) => (
+                    <option key={p.name} value={p.name} />
+                  ))}
+                </datalist>
+              </div>
+              <div className="grid gap-1.5">
+                <Label>{t("trips.fields.passengerIdNo")}</Label>
+                <Input
+                  value={passengerIdNo}
+                  onChange={(e) => setPassengerIdNo(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-1.5">
+              <Label>{t("trips.fields.ticketNumber")}</Label>
+              <Input
+                value={ticketNumber}
+                onChange={(e) => setTicketNumber(e.target.value)}
+              />
+            </div>
+
+            {tripType === "TRAIN" && (
+              <div className="grid gap-3 rounded-md border p-3">
+                <div className="text-xs font-semibold text-muted-foreground">
+                  {t("trips.trainExtraTitle")}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.checking")}</Label>
+                    <Input
+                      value={String(extra.checking ?? "")}
+                      onChange={(e) =>
+                        setExtraField("checking", e.target.value)
+                      }
+                      placeholder="A12"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.ticketRedNumber")}</Label>
+                    <Input
+                      value={String(extra.ticketRedNumber ?? "")}
+                      onChange={(e) =>
+                        setExtraField("ticketRedNumber", e.target.value)
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label>{t("trips.fields.marks")}</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TRAIN_MARKS.map((m) => {
+                      const active =
+                        Array.isArray(extra.marks) &&
+                        (extra.marks as string[]).includes(m);
+                      return (
+                        <Button
+                          key={m}
+                          type="button"
+                          size="sm"
+                          variant={active ? "default" : "outline"}
+                          className="h-7 w-7 rounded-full p-0 text-xs"
+                          onClick={() => toggleTrainMark(m)}
+                        >
+                          {m}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.cardInfo")}</Label>
+                    <Input
+                      value={String(extra.cardInfo ?? "")}
+                      onChange={(e) =>
+                        setExtraField("cardInfo", e.target.value)
+                      }
+                      placeholder="限乘当日当次车"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.cardTip")}</Label>
+                    <Input
+                      value={String(extra.cardTip ?? "")}
+                      onChange={(e) => setExtraField("cardTip", e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tripType === "FLIGHT" && (
+              <div className="grid gap-3 rounded-md border p-3">
+                <div className="text-xs font-semibold text-muted-foreground">
+                  {t("trips.flightExtraTitle")}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.terminal")}</Label>
+                    <Input
+                      value={String(extra.terminal ?? "")}
+                      onChange={(e) =>
+                        setExtraField("terminal", e.target.value)
+                      }
+                      placeholder="T3"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.boardingGate")}</Label>
+                    <Input
+                      value={String(extra.boardingGate ?? "")}
+                      onChange={(e) =>
+                        setExtraField("boardingGate", e.target.value)
+                      }
+                      placeholder="B16"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.boardingTime")}</Label>
+                    <Input
+                      value={String(extra.boardingTime ?? "")}
+                      onChange={(e) =>
+                        setExtraField("boardingTime", e.target.value)
+                      }
+                      placeholder="19:05"
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.boardingSeq")}</Label>
+                    <Input
+                      value={String(extra.boardingSeq ?? "")}
+                      onChange={(e) =>
+                        setExtraField("boardingSeq", e.target.value)
+                      }
+                      placeholder="042"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {customFields.length > 0 && (
+              <div className="grid gap-3 rounded-md border p-3">
+                <div className="text-xs font-semibold text-muted-foreground">
+                  {t("trips.customExtraTitle")}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {customFields.map((field) => (
+                    <div key={field.key} className="grid gap-1.5">
+                      <Label>{field.label}</Label>
+                      <Input
+                        value={String(extra[field.key] ?? "")}
+                        onChange={(e) =>
+                          setExtraField(field.key, e.target.value)
+                        }
+                        placeholder={field.placeholder}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-1.5">
+              <Label>{t("trips.fields.remark")}</Label>
+              <Input
+                value={remark}
+                onChange={(e) => setRemark(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 lg:col-span-5">
+            <Label>{t("trips.livePreview")}</Label>
+            <div className="flex items-center justify-center rounded-lg border bg-muted/30 p-4">
+              <TicketCardRenderer
+                template={selectedTemplate}
+                data={previewData}
+                maxWidth={
+                  (selectedTemplate?.aspectRatio ?? 1.5) < 0.8 ? 240 : 420
+                }
+              />
+            </div>
+            <DialogFooter className="mt-auto pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? t("common.saving") : t("common.save")}
+              </Button>
+            </DialogFooter>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default TripFormDialog;
