@@ -121,15 +121,89 @@ const TripsPage = () => {
   const totalPages = data?.totalPages ?? 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            {t("trips.title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t("trips.subtitle")}</p>
+    <div className="grid gap-4">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] max-w-xs flex-1">
+          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-8"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
+            placeholder={t("trips.searchPlaceholder")}
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+
+        <Select
+          value={tripType}
+          onValueChange={(v) => {
+            setTripType(v as TripType | "ALL");
+            setPage(0);
+          }}
+        >
+          <SelectTrigger className="w-36">
+            <SelectValue>
+              {tripType === "ALL"
+                ? t("trips.allTypes")
+                : t(`trips.types.${tripType}`)}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectPopup>
+            <SelectItem value="ALL">{t("trips.allTypes")}</SelectItem>
+            <SelectItem value="TRAIN">{t("trips.types.TRAIN")}</SelectItem>
+            <SelectItem value="FLIGHT">{t("trips.types.FLIGHT")}</SelectItem>
+            <SelectItem value="OTHER">{t("trips.types.OTHER")}</SelectItem>
+          </SelectPopup>
+        </Select>
+
+        {passengerNames.length > 0 && (
+          <Select
+            value={passengerName}
+            onValueChange={(v) => {
+              setPassengerName(v as string);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger className="w-36">
+              <SelectValue>
+                {passengerName === "ALL"
+                  ? t("trips.allPassengers")
+                  : passengerName}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup>
+              <SelectItem value="ALL">{t("trips.allPassengers")}</SelectItem>
+              {passengerNames.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        )}
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-md border p-0.5">
+            <Button
+              size="icon"
+              variant={viewMode === "card" ? "secondary" : "ghost"}
+              className="h-8 w-8"
+              onClick={() => setViewMode("card")}
+            >
+              <LayoutGridIcon className="size-4" />
+            </Button>
+            <Button
+              size="icon"
+              variant={viewMode === "list" ? "secondary" : "ghost"}
+              className="h-8 w-8"
+              onClick={() => setViewMode("list")}
+            >
+              <ListIcon className="size-4" />
+            </Button>
+          </div>
           <Button
             variant="outline"
             onClick={() => setTemplateManagerOpen(true)}
@@ -206,89 +280,6 @@ const TripsPage = () => {
           </div>
         </div>
       )}
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1 max-w-sm">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-9"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-            placeholder={t("trips.searchPlaceholder")}
-          />
-        </div>
-
-        <Select
-          value={tripType}
-          onValueChange={(v) => {
-            setTripType(v as TripType | "ALL");
-            setPage(0);
-          }}
-        >
-          <SelectTrigger className="w-36">
-            <SelectValue>
-              {tripType === "ALL"
-                ? t("trips.allTypes")
-                : t(`trips.types.${tripType}`)}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectPopup>
-            <SelectItem value="ALL">{t("trips.allTypes")}</SelectItem>
-            <SelectItem value="TRAIN">{t("trips.types.TRAIN")}</SelectItem>
-            <SelectItem value="FLIGHT">{t("trips.types.FLIGHT")}</SelectItem>
-            <SelectItem value="OTHER">{t("trips.types.OTHER")}</SelectItem>
-          </SelectPopup>
-        </Select>
-
-        {passengerNames.length > 0 && (
-          <Select
-            value={passengerName}
-            onValueChange={(v) => {
-              setPassengerName(v as string);
-              setPage(0);
-            }}
-          >
-            <SelectTrigger className="w-36">
-              <SelectValue>
-                {passengerName === "ALL"
-                  ? t("trips.allPassengers")
-                  : passengerName}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectPopup>
-              <SelectItem value="ALL">{t("trips.allPassengers")}</SelectItem>
-              {passengerNames.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-        )}
-
-        <div className="ml-auto flex items-center rounded-md border p-0.5">
-          <Button
-            size="icon"
-            variant={viewMode === "card" ? "secondary" : "ghost"}
-            className="h-8 w-8"
-            onClick={() => setViewMode("card")}
-          >
-            <LayoutGridIcon className="size-4" />
-          </Button>
-          <Button
-            size="icon"
-            variant={viewMode === "list" ? "secondary" : "ghost"}
-            className="h-8 w-8"
-            onClick={() => setViewMode("list")}
-          >
-            <ListIcon className="size-4" />
-          </Button>
-        </div>
-      </div>
 
       {/* Content */}
       {isLoading ? (

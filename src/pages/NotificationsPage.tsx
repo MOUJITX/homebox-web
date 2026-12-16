@@ -133,7 +133,6 @@ const NotificationsPage = () => {
     <div className="mx-auto max-w-2xl">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-semibold">{t("notifications.title")}</h1>
           <div className="flex border rounded-md">
             <button
               onClick={() => handleFilterChange("all")}
