@@ -1431,6 +1431,7 @@
       "templateName": "模板名称",
       "templateNamePlaceholder": "如：厦门航空登机牌、轮渡船票",
       "aspectRatio": "宽高比",
+      "bgSettings": "票面背景设置",
       "bgType": "背景类型",
       "bgTypes": {
         "solid": "纯色",
@@ -1440,6 +1441,9 @@
       "bgColor": "背景色",
       "gradientFrom": "渐变起始",
       "gradientTo": "渐变结束",
+      "gradientAngle": "渐变角度",
+      "cardBorderColor": "外边框颜色",
+      "cardBorderRadius": "票面圆角",
       "bgImage": "背景底图",
       "pickBg": "选择底图",
       "changeBg": "更换底图",

@@ -1431,6 +1431,7 @@
       "templateName": "Template Name",
       "templateNamePlaceholder": "e.g. Xiamen Air Boarding Pass",
       "aspectRatio": "Aspect Ratio",
+      "bgSettings": "Ticket Background",
       "bgType": "Background Type",
       "bgTypes": {
         "solid": "Solid",
@@ -1440,6 +1441,9 @@
       "bgColor": "Background",
       "gradientFrom": "Gradient Start",
       "gradientTo": "Gradient End",
+      "gradientAngle": "Gradient Angle",
+      "cardBorderColor": "Outer Border Color",
+      "cardBorderRadius": "Corner Radius",
       "bgImage": "Background Image",
       "pickBg": "Pick Image",
       "changeBg": "Change",

@@ -534,142 +534,6 @@ export const TicketTemplateEditorDialog = ({
                 </div>
               </div>
 
-              {/* Background & Decoration Settings */}
-              <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm sm:grid-cols-4">
-                <div className="grid gap-1">
-                  <Label className="text-xs">
-                    {t("trips.designer.bgType")}
-                  </Label>
-                  <Select
-                    value={layout.background.type}
-                    onValueChange={(v) => {
-                      const nextType = v as "solid" | "gradient" | "image";
-                      setLayout((prev) => ({
-                        ...prev,
-                        background:
-                          nextType === "gradient"
-                            ? {
-                                ...prev.background,
-                                type: "gradient",
-                                gradientFrom:
-                                  prev.background.gradientFrom ?? "#cce6f8",
-                                gradientTo:
-                                  prev.background.gradientTo ?? "#f8fafc",
-                              }
-                            : {
-                                ...prev.background,
-                                type: nextType,
-                                color:
-                                  prev.background.color ??
-                                  prev.background.gradientFrom ??
-                                  "#ffffff",
-                              },
-                      }));
-                    }}
-                  >
-                    <SelectTrigger className="h-8">
-                      <SelectValue>
-                        {t(`trips.designer.bgTypes.${layout.background.type}`)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectPopup>
-                      <SelectItem value="solid">
-                        {t("trips.designer.bgTypes.solid")}
-                      </SelectItem>
-                      <SelectItem value="gradient">
-                        {t("trips.designer.bgTypes.gradient")}
-                      </SelectItem>
-                    </SelectPopup>
-                  </Select>
-                </div>
-
-                <div className="grid gap-1">
-                  <Label className="text-xs">
-                    {layout.background.type === "gradient"
-                      ? t("trips.designer.gradientFrom")
-                      : t("trips.designer.bgColor")}
-                  </Label>
-                  <Input
-                    type="color"
-                    className="h-8 p-1"
-                    value={
-                      layout.background.type === "gradient"
-                        ? (layout.background.gradientFrom ?? "#cce6f8")
-                        : (layout.background.color ?? "#ffffff")
-                    }
-                    onChange={(e) =>
-                      setLayout((prev) => ({
-                        ...prev,
-                        background:
-                          prev.background.type === "gradient"
-                            ? {
-                                ...prev.background,
-                                gradientFrom: e.target.value,
-                                color: e.target.value,
-                              }
-                            : { ...prev.background, color: e.target.value },
-                      }))
-                    }
-                  />
-                </div>
-
-                {layout.background.type === "gradient" && (
-                  <div className="grid gap-1">
-                    <Label className="text-xs">
-                      {t("trips.designer.gradientTo")}
-                    </Label>
-                    <Input
-                      type="color"
-                      className="h-8 p-1"
-                      value={layout.background.gradientTo ?? "#f8fafc"}
-                      onChange={(e) =>
-                        setLayout((prev) => ({
-                          ...prev,
-                          background: {
-                            ...prev.background,
-                            gradientTo: e.target.value,
-                          },
-                        }))
-                      }
-                    />
-                  </div>
-                )}
-
-                <div className="grid gap-1">
-                  <Label className="text-xs">
-                    {t("trips.designer.bgImage")}
-                  </Label>
-                  <div className="flex gap-1">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 flex-1 text-xs"
-                      onClick={() => setBgPickerOpen(true)}
-                    >
-                      <ImageIcon className="mr-1 size-3.5" />
-                      {backgroundFileId && !clearBgFile
-                        ? t("trips.designer.changeBg")
-                        : t("trips.designer.pickBg")}
-                    </Button>
-                    {backgroundFileId && !clearBgFile && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        className="h-8 w-8"
-                        onClick={() => {
-                          setClearBgFile(true);
-                          setBackgroundUrl(null);
-                        }}
-                      >
-                        <XIcon className="size-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
               {/* Quick Insert Elements */}
               <div className="grid gap-2 rounded-lg border p-3">
                 <div className="text-xs font-semibold text-muted-foreground">
@@ -1182,8 +1046,222 @@ export const TicketTemplateEditorDialog = ({
                   )}
                 </div>
               ) : (
-                <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-                  {t("trips.designer.selectHint")}
+                <div className="grid gap-3 rounded-lg border p-4">
+                  <div className="text-sm font-semibold">
+                    {t("trips.designer.bgSettings")}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1">
+                      <Label className="text-xs">
+                        {t("trips.designer.bgType")}
+                      </Label>
+                      <Select
+                        value={layout.background.type}
+                        onValueChange={(v) => {
+                          const nextType = v as "solid" | "gradient" | "image";
+                          setLayout((prev) => ({
+                            ...prev,
+                            background:
+                              nextType === "gradient"
+                                ? {
+                                    ...prev.background,
+                                    type: "gradient",
+                                    gradientFrom:
+                                      prev.background.gradientFrom ?? "#cce6f8",
+                                    gradientTo:
+                                      prev.background.gradientTo ?? "#f8fafc",
+                                  }
+                                : {
+                                    ...prev.background,
+                                    type: nextType,
+                                    color:
+                                      prev.background.color ??
+                                      prev.background.gradientFrom ??
+                                      "#ffffff",
+                                  },
+                          }));
+                        }}
+                      >
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue>
+                            {t(
+                              `trips.designer.bgTypes.${layout.background.type}`,
+                            )}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectPopup>
+                          <SelectItem value="solid">
+                            {t("trips.designer.bgTypes.solid")}
+                          </SelectItem>
+                          <SelectItem value="gradient">
+                            {t("trips.designer.bgTypes.gradient")}
+                          </SelectItem>
+                        </SelectPopup>
+                      </Select>
+                    </div>
+
+                    <div className="grid gap-1">
+                      <Label className="text-xs">
+                        {layout.background.type === "gradient"
+                          ? t("trips.designer.gradientFrom")
+                          : t("trips.designer.bgColor")}
+                      </Label>
+                      <Input
+                        type="color"
+                        className="h-8 p-1"
+                        value={
+                          layout.background.type === "gradient"
+                            ? (layout.background.gradientFrom ?? "#cce6f8")
+                            : (layout.background.color ?? "#ffffff")
+                        }
+                        onChange={(e) =>
+                          setLayout((prev) => ({
+                            ...prev,
+                            background:
+                              prev.background.type === "gradient"
+                                ? {
+                                    ...prev.background,
+                                    gradientFrom: e.target.value,
+                                    color: e.target.value,
+                                  }
+                                : { ...prev.background, color: e.target.value },
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  {layout.background.type === "gradient" && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="grid gap-1">
+                        <Label className="text-xs">
+                          {t("trips.designer.gradientTo")}
+                        </Label>
+                        <Input
+                          type="color"
+                          className="h-8 p-1"
+                          value={layout.background.gradientTo ?? "#f8fafc"}
+                          onChange={(e) =>
+                            setLayout((prev) => ({
+                              ...prev,
+                              background: {
+                                ...prev.background,
+                                gradientTo: e.target.value,
+                              },
+                            }))
+                          }
+                        />
+                      </div>
+                      <div className="grid gap-1">
+                        <Label className="text-xs">
+                          {t("trips.designer.gradientAngle")} (°)
+                        </Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="360"
+                          step="15"
+                          className="h-8 text-xs"
+                          value={layout.background.gradientAngle ?? 180}
+                          onChange={(e) =>
+                            setLayout((prev) => ({
+                              ...prev,
+                              background: {
+                                ...prev.background,
+                                gradientAngle: Number(e.target.value) || 0,
+                              },
+                            }))
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="grid gap-1">
+                      <Label className="text-xs">
+                        {t("trips.designer.cardBorderColor")}
+                      </Label>
+                      <Input
+                        type="color"
+                        className="h-8 p-1"
+                        value={layout.background.borderColor ?? "#cbd5e1"}
+                        onChange={(e) =>
+                          setLayout((prev) => ({
+                            ...prev,
+                            background: {
+                              ...prev.background,
+                              borderColor: e.target.value,
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="grid gap-1">
+                      <Label className="text-xs">
+                        {t("trips.designer.cardBorderRadius")}
+                      </Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="40"
+                        step="1"
+                        className="h-8 text-xs"
+                        value={layout.background.borderRadius ?? 12}
+                        onChange={(e) =>
+                          setLayout((prev) => ({
+                            ...prev,
+                            background: {
+                              ...prev.background,
+                              borderRadius: Math.max(
+                                0,
+                                Number(e.target.value) || 0,
+                              ),
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-1">
+                    <Label className="text-xs">
+                      {t("trips.designer.bgImage")}
+                    </Label>
+                    <div className="flex gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 flex-1 text-xs"
+                        onClick={() => setBgPickerOpen(true)}
+                      >
+                        <ImageIcon className="mr-1 size-3.5" />
+                        {backgroundFileId && !clearBgFile
+                          ? t("trips.designer.changeBg")
+                          : t("trips.designer.pickBg")}
+                      </Button>
+                      {backgroundFileId && !clearBgFile && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8"
+                          onClick={() => {
+                            setClearBgFile(true);
+                            setBackgroundUrl(null);
+                          }}
+                        >
+                          <XIcon className="size-3.5" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="border-t pt-2 text-xs text-muted-foreground">
+                    {t("trips.designer.selectHint")}
+                  </p>
                 </div>
               )}
 
