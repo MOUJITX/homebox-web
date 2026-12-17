@@ -47,6 +47,10 @@ export interface TicketElement {
   backgroundColor?: string;
   borderColor?: string;
   borderRadius?: number;
+  borderStyle?: "none" | "solid" | "dashed" | "dotted";
+  borderWidth?: number;
+  borderDashArray?: string;
+  padding?: number;
   dashed?: boolean;
   orientation?: "horizontal" | "vertical";
 }

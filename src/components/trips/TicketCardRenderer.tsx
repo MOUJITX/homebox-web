@@ -314,6 +314,20 @@ export const TicketCardRenderer = ({
       maxLines > 1 && text.includes(",")
         ? text.split(",").slice(0, maxLines)
         : null;
+    const hasBorder = Boolean(el.borderStyle && el.borderStyle !== "none");
+    const hasBg = Boolean(el.backgroundColor);
+    const baseW = layout.baseWidth || 400;
+    const baseH = baseW / aspectRatio;
+    const elBaseW = Math.max(1, (el.w / 100) * baseW);
+    const elBaseH = Math.max(1, (el.h / 100) * baseH);
+    const sw = Math.max(0.5, el.borderWidth ?? 1);
+    const dashArray =
+      el.borderStyle === "dashed"
+        ? el.borderDashArray?.trim() || "6 4"
+        : el.borderStyle === "dotted"
+          ? `${sw} ${sw * 2}`
+          : undefined;
+    const padPx = (el.padding ?? (hasBorder ? 4 : 0)) * scale;
 
     return (
       <div
@@ -328,11 +342,34 @@ export const TicketCardRenderer = ({
           fontSize: `${Math.max(7, (el.fontSize ?? 12) * scale)}px`,
           fontWeight,
           lineHeight: 1.25,
+          padding: padPx > 0 ? `${padPx}px` : undefined,
           overflow: "hidden",
         }}
       >
+        {(hasBorder || hasBg) && (
+          <svg
+            viewBox={`0 0 ${elBaseW} ${elBaseH}`}
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <rect
+              x={hasBorder ? sw / 2 : 0}
+              y={hasBorder ? sw / 2 : 0}
+              width={Math.max(0, elBaseW - (hasBorder ? sw : 0))}
+              height={Math.max(0, elBaseH - (hasBorder ? sw : 0))}
+              rx={el.borderRadius ?? 0}
+              ry={el.borderRadius ?? 0}
+              fill={el.backgroundColor || "none"}
+              stroke={
+                hasBorder ? el.borderColor || el.color || "#111827" : "none"
+              }
+              strokeWidth={hasBorder ? sw : 0}
+              strokeDasharray={dashArray}
+            />
+          </svg>
+        )}
         {multiLines ? (
-          <div className="flex w-full flex-col">
+          <div className="relative z-10 flex w-full flex-col">
             {multiLines.map((line, idx) => (
               <span key={idx} className="block truncate">
                 {line || "\u00A0"}
@@ -341,6 +378,7 @@ export const TicketCardRenderer = ({
           </div>
         ) : (
           <span
+            className="relative z-10"
             style={{
               display: "-webkit-box",
               WebkitLineClamp: maxLines,

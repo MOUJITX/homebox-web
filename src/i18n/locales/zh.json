@@ -1441,6 +1441,26 @@
       "align": "对齐",
       "color": "颜色",
       "rotation": "旋转角度",
+      "borderTitle": "边框样式",
+      "borderStyle": "线型",
+      "borderStyles": {
+        "none": "无边框",
+        "solid": "实线",
+        "dashed": "虚线",
+        "dotted": "点线"
+      },
+      "borderColor": "边框颜色",
+      "borderWidth": "线宽",
+      "borderRadius": "圆角",
+      "padding": "内边距",
+      "borderDashArray": "虚线样式（线段长 间距）",
+      "dashPresets": {
+        "short": "短虚线",
+        "medium": "标准虚线",
+        "long": "长虚线",
+        "sparse": "稀疏虚线",
+        "dashDot": "点划线"
+      },
       "customFieldsTitle": "自定义扩展字段（用于其他票面表单录入）",
       "duplicateFieldKey": "字段标识已存在",
       "description": "模板说明",

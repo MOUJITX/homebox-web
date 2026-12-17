@@ -871,6 +871,217 @@ export const TicketTemplateEditorDialog = ({
                       />
                     </div>
                   </div>
+
+                  {selectedElement.type === "text" && (
+                    <div className="grid gap-2.5 border-t pt-3">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        {t("trips.designer.borderTitle")}
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.borderStyle")}
+                          </Label>
+                          <Select
+                            value={selectedElement.borderStyle ?? "none"}
+                            onValueChange={(v) => {
+                              const nextStyle = v as
+                                | "none"
+                                | "solid"
+                                | "dashed"
+                                | "dotted";
+                              updateElement(selectedElement.id, {
+                                borderStyle: nextStyle,
+                                borderWidth:
+                                  nextStyle !== "none"
+                                    ? (selectedElement.borderWidth ?? 1)
+                                    : selectedElement.borderWidth,
+                                borderColor:
+                                  nextStyle !== "none"
+                                    ? (selectedElement.borderColor ??
+                                      selectedElement.color ??
+                                      "#111827")
+                                    : selectedElement.borderColor,
+                                borderDashArray:
+                                  nextStyle === "dashed"
+                                    ? (selectedElement.borderDashArray ?? "6 4")
+                                    : selectedElement.borderDashArray,
+                              });
+                            }}
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {t(
+                                  `trips.designer.borderStyles.${selectedElement.borderStyle ?? "none"}`,
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="none">
+                                {t("trips.designer.borderStyles.none")}
+                              </SelectItem>
+                              <SelectItem value="solid">
+                                {t("trips.designer.borderStyles.solid")}
+                              </SelectItem>
+                              <SelectItem value="dashed">
+                                {t("trips.designer.borderStyles.dashed")}
+                              </SelectItem>
+                              <SelectItem value="dotted">
+                                {t("trips.designer.borderStyles.dotted")}
+                              </SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
+
+                        {selectedElement.borderStyle &&
+                          selectedElement.borderStyle !== "none" && (
+                            <>
+                              <div className="grid gap-1">
+                                <Label className="text-xs">
+                                  {t("trips.designer.borderColor")}
+                                </Label>
+                                <Input
+                                  type="color"
+                                  className="h-8 p-1"
+                                  value={
+                                    selectedElement.borderColor ??
+                                    selectedElement.color ??
+                                    "#111827"
+                                  }
+                                  onChange={(e) =>
+                                    updateElement(selectedElement.id, {
+                                      borderColor: e.target.value,
+                                    })
+                                  }
+                                />
+                              </div>
+                              <div className="grid gap-1">
+                                <Label className="text-xs">
+                                  {t("trips.designer.borderWidth")}
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="0.5"
+                                  min="0.5"
+                                  max="10"
+                                  className="h-8 text-xs"
+                                  value={selectedElement.borderWidth ?? 1}
+                                  onChange={(e) =>
+                                    updateElement(selectedElement.id, {
+                                      borderWidth: Math.max(
+                                        0.5,
+                                        Number(e.target.value) || 1,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </div>
+                            </>
+                          )}
+                      </div>
+
+                      {selectedElement.borderStyle &&
+                        selectedElement.borderStyle !== "none" && (
+                          <>
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="grid gap-1">
+                                <Label className="text-xs">
+                                  {t("trips.designer.borderRadius")}
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="1"
+                                  min="0"
+                                  max="30"
+                                  className="h-8 text-xs"
+                                  value={selectedElement.borderRadius ?? 0}
+                                  onChange={(e) =>
+                                    updateElement(selectedElement.id, {
+                                      borderRadius: Math.max(
+                                        0,
+                                        Number(e.target.value) || 0,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </div>
+                              <div className="grid gap-1">
+                                <Label className="text-xs">
+                                  {t("trips.designer.padding")}
+                                </Label>
+                                <Input
+                                  type="number"
+                                  step="1"
+                                  min="0"
+                                  max="24"
+                                  className="h-8 text-xs"
+                                  value={selectedElement.padding ?? 4}
+                                  onChange={(e) =>
+                                    updateElement(selectedElement.id, {
+                                      padding: Math.max(
+                                        0,
+                                        Number(e.target.value) || 0,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </div>
+                            </div>
+
+                            {selectedElement.borderStyle === "dashed" && (
+                              <div className="grid gap-1.5">
+                                <Label className="text-xs">
+                                  {t("trips.designer.borderDashArray")}
+                                </Label>
+                                <div className="flex flex-wrap gap-1">
+                                  {[
+                                    { key: "short", val: "3 2" },
+                                    { key: "medium", val: "6 4" },
+                                    { key: "long", val: "12 6" },
+                                    { key: "sparse", val: "6 8" },
+                                    { key: "dashDot", val: "8 3 2 3" },
+                                  ].map((preset) => (
+                                    <Button
+                                      key={preset.key}
+                                      type="button"
+                                      size="sm"
+                                      variant={
+                                        (selectedElement.borderDashArray ??
+                                          "6 4") === preset.val
+                                          ? "default"
+                                          : "outline"
+                                      }
+                                      className="h-6 px-2 text-[11px]"
+                                      onClick={() =>
+                                        updateElement(selectedElement.id, {
+                                          borderDashArray: preset.val,
+                                        })
+                                      }
+                                    >
+                                      {t(
+                                        `trips.designer.dashPresets.${preset.key}`,
+                                      )}
+                                    </Button>
+                                  ))}
+                                </div>
+                                <Input
+                                  className="h-8 font-mono text-xs"
+                                  value={
+                                    selectedElement.borderDashArray ?? "6 4"
+                                  }
+                                  onChange={(e) =>
+                                    updateElement(selectedElement.id, {
+                                      borderDashArray: e.target.value,
+                                    })
+                                  }
+                                  placeholder="6 4"
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">

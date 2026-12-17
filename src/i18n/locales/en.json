@@ -1441,6 +1441,26 @@
       "align": "Align",
       "color": "Color",
       "rotation": "Rotation",
+      "borderTitle": "Border Style",
+      "borderStyle": "Line Style",
+      "borderStyles": {
+        "none": "None",
+        "solid": "Solid",
+        "dashed": "Dashed",
+        "dotted": "Dotted"
+      },
+      "borderColor": "Border Color",
+      "borderWidth": "Width",
+      "borderRadius": "Radius",
+      "padding": "Padding",
+      "borderDashArray": "Dash Pattern (length gap)",
+      "dashPresets": {
+        "short": "Short Dash",
+        "medium": "Standard",
+        "long": "Long Dash",
+        "sparse": "Wide Gap",
+        "dashDot": "Dash-Dot"
+      },
       "customFieldsTitle": "Custom Fields (for Other/Custom trip forms)",
       "duplicateFieldKey": "Field key already exists",
       "description": "Description",
