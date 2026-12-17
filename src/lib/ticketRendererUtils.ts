@@ -358,6 +358,7 @@ export const SAMPLE_TRIP_DATA: Record<TripType, TicketRenderData> = {
     extra: {
       checking: "A12",
       ticketRedNumber: "26939133980000399924",
+      orderNo: "E1W5923425",
       marks: ["网", "惠"],
       cardInfo: "限乘当日当次车,仅供报销使用",
       cardTip: "买票请到12306 发货请到95306,中国铁路祝您旅途愉快",
@@ -430,6 +431,7 @@ export const TEMPLATE_FIELD_PRESETS: Record<
     },
     { label: "票面红码", binding: "{{extra.ticketRedNumber}}" },
     { label: "票面黑码", binding: "{{extra.ticketBlackNumber||ticketNumber}}" },
+    { label: "订单号", binding: "{{extra.orderNo||extra.ticketRedNumber}}" },
     { label: "电子客票号", binding: "{{ticketNumber}}" },
     { label: "票面标识", binding: "{{extra.marks}}", type: "badges" },
     { label: "乘车提示", binding: "{{extra.cardInfo}}" },

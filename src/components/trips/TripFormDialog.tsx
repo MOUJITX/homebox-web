@@ -800,6 +800,14 @@ export const TripFormDialog = ({
                     />
                   </div>
                   <div className="grid gap-1.5">
+                    <Label>{t("trips.fields.orderNo")}</Label>
+                    <Input
+                      value={String(extra.orderNo ?? "")}
+                      onChange={(e) => setExtraField("orderNo", e.target.value)}
+                      placeholder="E1W5923425"
+                    />
+                  </div>
+                  <div className="grid gap-1.5 col-span-2">
                     <Label>{t("trips.fields.qrCode")}</Label>
                     <Input
                       value={String(extra.qrCode ?? "")}
@@ -908,6 +916,14 @@ export const TripFormDialog = ({
                         setExtraField("boardingSeq", e.target.value)
                       }
                       placeholder="042"
+                    />
+                  </div>
+                  <div className="grid gap-1.5 col-span-2">
+                    <Label>{t("trips.fields.barcode")}</Label>
+                    <Input
+                      value={String(extra.barcode ?? "")}
+                      onChange={(e) => setExtraField("barcode", e.target.value)}
+                      placeholder="M1ZHANG/SAN ..."
                     />
                   </div>
                 </div>

@@ -1398,6 +1398,7 @@
       "checking": "Check-in Gate",
       "ticketRedNumber": "Red Ticket No.",
       "ticketBlackNumber": "Black Ticket No.",
+      "orderNo": "Order No.",
       "qrCode": "Ticket QR Code",
       "marks": "Ticket Marks",
       "cardInfo": "Boarding Note",
@@ -1405,7 +1406,8 @@
       "terminal": "Terminal",
       "boardingGate": "Boarding Gate",
       "boardingTime": "Boarding Time",
-      "boardingSeq": "Sequence (SEQ)"
+      "boardingSeq": "Sequence (SEQ)",
+      "barcode": "Boarding Pass Barcode"
     },
     "templates": {
       "manage": "Ticket Templates",

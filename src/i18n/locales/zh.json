@@ -1398,6 +1398,7 @@
       "checking": "检票口",
       "ticketRedNumber": "票面红码",
       "ticketBlackNumber": "票面黑码",
+      "orderNo": "订单号",
       "qrCode": "票面二维码",
       "marks": "票面标识",
       "cardInfo": "乘车提示",
@@ -1405,7 +1406,8 @@
       "terminal": "航站楼",
       "boardingGate": "登机口",
       "boardingTime": "登机时间",
-      "boardingSeq": "登机序号 (SEQ)"
+      "boardingSeq": "登机序号 (SEQ)",
+      "barcode": "登机牌条形码"
     },
     "templates": {
       "manage": "票面模板",
