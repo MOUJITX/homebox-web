@@ -1072,6 +1072,7 @@
     "cancel": "Cancel",
     "save": "Save",
     "saving": "Saving…",
+    "operationFailed": "Operation failed",
     "create": "Create",
     "creating": "Creating…",
     "delete": "Delete",
@@ -1431,6 +1432,11 @@
       "templateNamePlaceholder": "e.g. Xiamen Air Boarding Pass",
       "aspectRatio": "Aspect Ratio",
       "bgType": "Background Type",
+      "bgTypes": {
+        "solid": "Solid",
+        "gradient": "Gradient",
+        "image": "Image"
+      },
       "bgColor": "Background",
       "gradientFrom": "Gradient Start",
       "gradientTo": "Gradient End",
@@ -1438,11 +1444,22 @@
       "pickBg": "Pick Image",
       "changeBg": "Change",
       "addElement": "Add Elements (click to insert)",
+      "quickElements": {
+        "text": "Text",
+        "rect": "Block",
+        "divider": "Divider",
+        "arrow": "Arrow"
+      },
       "elementInspector": "Element Properties",
       "selectHint": "Select any element on the canvas to adjust position, size, font, color, or data binding.",
       "binding": "Binding / Text",
       "fontSize": "Font Size",
       "fontWeight": "Weight",
+      "fontWeights": {
+        "normal": "Normal",
+        "semibold": "Semibold",
+        "bold": "Bold"
+      },
       "fontFamily": "Font",
       "fontFamilies": {
         "sans": "Sans",
@@ -1450,6 +1467,11 @@
         "mono": "Monospace"
       },
       "align": "Align",
+      "aligns": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
       "color": "Color",
       "rotation": "Rotation",
       "borderTitle": "Border Style",
@@ -1473,6 +1495,8 @@
         "dashDot": "Dash-Dot"
       },
       "customFieldsTitle": "Custom Fields (for Other/Custom trip forms)",
+      "customFieldKeyPlaceholder": "Key (e.g. hall)",
+      "customFieldLabelPlaceholder": "Label (e.g. Hall)",
       "duplicateFieldKey": "Field key already exists",
       "description": "Description",
       "nameRequired": "Template name is required",

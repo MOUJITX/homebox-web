@@ -553,11 +553,17 @@ export const TicketTemplateEditorDialog = ({
                     }
                   >
                     <SelectTrigger className="h-8">
-                      <SelectValue>{layout.background.type}</SelectValue>
+                      <SelectValue>
+                        {t(`trips.designer.bgTypes.${layout.background.type}`)}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectPopup>
-                      <SelectItem value="solid">纯色</SelectItem>
-                      <SelectItem value="gradient">渐变</SelectItem>
+                      <SelectItem value="solid">
+                        {t("trips.designer.bgTypes.solid")}
+                      </SelectItem>
+                      <SelectItem value="gradient">
+                        {t("trips.designer.bgTypes.gradient")}
+                      </SelectItem>
                     </SelectPopup>
                   </Select>
                 </div>
@@ -681,7 +687,7 @@ export const TicketTemplateEditorDialog = ({
                     className="h-7 text-xs"
                     onClick={() => addElement("text", "自定义文本", "固定文案")}
                   >
-                    + 文本
+                    + {t("trips.designer.quickElements.text")}
                   </Button>
                   <Button
                     type="button"
@@ -690,7 +696,7 @@ export const TicketTemplateEditorDialog = ({
                     className="h-7 text-xs"
                     onClick={() => addElement("rect", "装饰色块")}
                   >
-                    + 色块
+                    + {t("trips.designer.quickElements.rect")}
                   </Button>
                   <Button
                     type="button"
@@ -699,7 +705,7 @@ export const TicketTemplateEditorDialog = ({
                     className="h-7 text-xs"
                     onClick={() => addElement("divider", "虚线分隔")}
                   >
-                    + 分隔线
+                    + {t("trips.designer.quickElements.divider")}
                   </Button>
                   <Button
                     type="button"
@@ -708,7 +714,7 @@ export const TicketTemplateEditorDialog = ({
                     className="h-7 text-xs"
                     onClick={() => addElement("arrow", "方向箭头")}
                   >
-                    + 箭头
+                    + {t("trips.designer.quickElements.arrow")}
                   </Button>
                 </div>
               </div>
@@ -824,13 +830,21 @@ export const TicketTemplateEditorDialog = ({
                           >
                             <SelectTrigger className="h-8 text-xs">
                               <SelectValue>
-                                {selectedElement.fontWeight ?? "normal"}
+                                {t(
+                                  `trips.designer.fontWeights.${selectedElement.fontWeight ?? "normal"}`,
+                                )}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
-                              <SelectItem value="normal">normal</SelectItem>
-                              <SelectItem value="semibold">semibold</SelectItem>
-                              <SelectItem value="bold">bold</SelectItem>
+                              <SelectItem value="normal">
+                                {t("trips.designer.fontWeights.normal")}
+                              </SelectItem>
+                              <SelectItem value="semibold">
+                                {t("trips.designer.fontWeights.semibold")}
+                              </SelectItem>
+                              <SelectItem value="bold">
+                                {t("trips.designer.fontWeights.bold")}
+                              </SelectItem>
                             </SelectPopup>
                           </Select>
                         </div>
@@ -848,13 +862,21 @@ export const TicketTemplateEditorDialog = ({
                           >
                             <SelectTrigger className="h-8 text-xs">
                               <SelectValue>
-                                {selectedElement.align ?? "left"}
+                                {t(
+                                  `trips.designer.aligns.${selectedElement.align ?? "left"}`,
+                                )}
                               </SelectValue>
                             </SelectTrigger>
                             <SelectPopup>
-                              <SelectItem value="left">left</SelectItem>
-                              <SelectItem value="center">center</SelectItem>
-                              <SelectItem value="right">right</SelectItem>
+                              <SelectItem value="left">
+                                {t("trips.designer.aligns.left")}
+                              </SelectItem>
+                              <SelectItem value="center">
+                                {t("trips.designer.aligns.center")}
+                              </SelectItem>
+                              <SelectItem value="right">
+                                {t("trips.designer.aligns.right")}
+                              </SelectItem>
                             </SelectPopup>
                           </Select>
                         </div>
@@ -1158,13 +1180,15 @@ export const TicketTemplateEditorDialog = ({
                 <div className="flex gap-2">
                   <Input
                     className="h-8 text-xs"
-                    placeholder="key (e.g. hall)"
+                    placeholder={t("trips.designer.customFieldKeyPlaceholder")}
                     value={newCustomKey}
                     onChange={(e) => setNewCustomKey(e.target.value)}
                   />
                   <Input
                     className="h-8 text-xs"
-                    placeholder="显示名称 (如 影厅)"
+                    placeholder={t(
+                      "trips.designer.customFieldLabelPlaceholder",
+                    )}
                     value={newCustomLabel}
                     onChange={(e) => setNewCustomLabel(e.target.value)}
                   />
@@ -1232,7 +1256,7 @@ export const TicketTemplateEditorDialog = ({
           const picked = files[0];
           if (picked) {
             setBackgroundFileId(picked.id);
-            setBackgroundUrl(`/api/files/${picked.id}/preview`);
+            setBackgroundUrl(picked.url);
             setClearBgFile(false);
           }
           setBgPickerOpen(false);
