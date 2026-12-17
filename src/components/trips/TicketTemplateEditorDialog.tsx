@@ -829,6 +829,38 @@ export const TicketTemplateEditorDialog = ({
                             </SelectPopup>
                           </Select>
                         </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.fontFamily")}
+                          </Label>
+                          <Select
+                            value={selectedElement.fontFamily ?? "sans"}
+                            onValueChange={(v) =>
+                              updateElement(selectedElement.id, {
+                                fontFamily: v as "sans" | "serif" | "mono",
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {t(
+                                  `trips.designer.fontFamilies.${selectedElement.fontFamily ?? "sans"}`,
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="sans">
+                                {t("trips.designer.fontFamilies.sans")}
+                              </SelectItem>
+                              <SelectItem value="serif">
+                                {t("trips.designer.fontFamilies.serif")}
+                              </SelectItem>
+                              <SelectItem value="mono">
+                                {t("trips.designer.fontFamilies.mono")}
+                              </SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
                       </>
                     )}
 

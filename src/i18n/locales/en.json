@@ -1438,6 +1438,12 @@
       "binding": "Binding / Text",
       "fontSize": "Font Size",
       "fontWeight": "Weight",
+      "fontFamily": "Font",
+      "fontFamilies": {
+        "sans": "Sans",
+        "serif": "Serif / Songti",
+        "mono": "Monospace"
+      },
       "align": "Align",
       "color": "Color",
       "rotation": "Rotation",

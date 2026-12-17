@@ -1438,6 +1438,12 @@
       "binding": "数据绑定 / 文案",
       "fontSize": "字号",
       "fontWeight": "字重",
+      "fontFamily": "字体",
+      "fontFamilies": {
+        "sans": "默认黑体",
+        "serif": "宋体/衬线",
+        "mono": "等宽字体"
+      },
       "align": "对齐",
       "color": "颜色",
       "rotation": "旋转角度",

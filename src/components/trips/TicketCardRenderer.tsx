@@ -329,6 +329,13 @@ export const TicketCardRenderer = ({
           : undefined;
     const padPx = (el.padding ?? (hasBorder ? 4 : 0)) * scale;
 
+    const fontFamilyCss =
+      el.fontFamily === "serif"
+        ? 'SimSun, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Times New Roman", Georgia, serif'
+        : el.fontFamily === "mono"
+          ? 'Consolas, "SF Mono", "Noto Sans Mono CJK SC", "Courier New", SimSun, monospace'
+          : undefined;
+
     return (
       <div
         key={el.id}
@@ -341,6 +348,8 @@ export const TicketCardRenderer = ({
           color: el.color || "#111827",
           fontSize: `${Math.max(7, (el.fontSize ?? 12) * scale)}px`,
           fontWeight,
+          fontFamily: fontFamilyCss,
+          fontVariantNumeric: el.fontFamily ? "tabular-nums" : undefined,
           lineHeight: 1.25,
           padding: padPx > 0 ? `${padPx}px` : undefined,
           overflow: "hidden",
