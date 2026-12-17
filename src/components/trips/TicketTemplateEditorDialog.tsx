@@ -432,7 +432,7 @@ export const TicketTemplateEditorDialog = ({
               {/* Interactive Canvas */}
               <div
                 className="flex min-h-[280px] items-center justify-center rounded-lg border bg-muted/40 p-6"
-                onClick={() => setSelectedId(null)}
+                onMouseDown={() => setSelectedId(null)}
               >
                 <div
                   ref={canvasRef}
@@ -490,7 +490,10 @@ export const TicketTemplateEditorDialog = ({
                             : "z-10 cursor-move border border-transparent hover:border-primary/50"
                         }
                       >
-                        <div className="h-full w-full" />
+                        <div
+                          className="h-full w-full"
+                          onClick={(e) => e.stopPropagation()}
+                        />
                       </Rnd>
                     );
                   })}
