@@ -1457,6 +1457,7 @@
       "elementInspector": "元素属性",
       "layerUp": "上移一层",
       "layerDown": "下移一层",
+      "deleteElementConfirm": "确定删除元素「{{name}}」吗？",
       "selectHint": "点击左侧画布上的任意元素以调整坐标、字号、颜色或绑定字段",
       "binding": "数据绑定 / 文案",
       "fontSize": "字号",

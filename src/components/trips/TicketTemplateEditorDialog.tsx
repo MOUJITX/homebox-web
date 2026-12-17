@@ -46,6 +46,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
 import FilePickerDialog from "@/components/shared/FilePickerDialog";
 import TicketCardRenderer from "./TicketCardRenderer";
 
@@ -89,6 +90,11 @@ export const TicketTemplateEditorDialog = ({
     height: number;
   } | null>(null);
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    setDeleteConfirmOpen(false);
+  }, [selectedId]);
 
   const [newCustomKey, setNewCustomKey] = useState("");
   const [newCustomLabel, setNewCustomLabel] = useState("");
@@ -640,16 +646,59 @@ export const TicketTemplateEditorDialog = ({
                       >
                         <MoveDownIcon className="size-3.5" />
                       </Button>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="destructive"
-                        className="h-7 w-7"
-                        title={t("common.delete")}
-                        onClick={() => removeElement(selectedElement.id)}
+                      <Popover
+                        open={deleteConfirmOpen}
+                        onOpenChange={setDeleteConfirmOpen}
                       >
-                        <TrashIcon className="size-3.5" />
-                      </Button>
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="destructive"
+                              className="h-7 w-7"
+                              title={t("common.delete")}
+                            />
+                          }
+                        >
+                          <TrashIcon className="size-3.5" />
+                        </PopoverTrigger>
+                        <PopoverPopup
+                          side="top"
+                          align="end"
+                          className="w-56 p-3"
+                        >
+                          <p className="mb-3 text-xs leading-relaxed">
+                            {t("trips.designer.deleteElementConfirm", {
+                              name:
+                                selectedElement.label || selectedElement.type,
+                            })}
+                          </p>
+                          <div className="flex justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2.5 text-xs"
+                              onClick={() => setDeleteConfirmOpen(false)}
+                            >
+                              {t("common.cancel")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="destructive"
+                              className="h-7 px-2.5 text-xs"
+                              onClick={() => {
+                                setDeleteConfirmOpen(false);
+                                removeElement(selectedElement.id);
+                              }}
+                            >
+                              {t("common.delete")}
+                            </Button>
+                          </div>
+                        </PopoverPopup>
+                      </Popover>
                     </div>
                   </div>
 

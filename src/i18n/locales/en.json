@@ -1457,6 +1457,7 @@
       "elementInspector": "Element Properties",
       "layerUp": "Bring Forward",
       "layerDown": "Send Backward",
+      "deleteElementConfirm": "Delete element \"{{name}}\"?",
       "selectHint": "Select any element on the canvas to adjust position, size, font, color, or data binding.",
       "binding": "Binding / Text",
       "fontSize": "Font Size",
