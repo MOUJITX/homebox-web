@@ -357,6 +357,7 @@
       "boundSubscriptions": "关联订阅",
       "boundVisits": "关联就诊记录",
       "boundDocuments": "关联文档",
+      "boundBooks": "关联图书",
       "boundTrips": "关联行程",
       "generateTrip": "一键生成行程记录",
       "noBoundAssets": "未关联任何资产。"

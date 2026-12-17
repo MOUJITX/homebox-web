@@ -7,6 +7,7 @@ import {
   CreditCardIcon,
   FileTextIcon,
   TicketIcon,
+  BookOpenIcon,
   SparklesIcon,
   LoaderIcon,
 } from "lucide-react";
@@ -375,6 +376,36 @@ const InvoiceDetailDrawer = ({
                     >
                       <FileTextIcon className="size-4 text-muted-foreground" />
                       <span className="font-medium">{d.documentName}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {invoice.books && invoice.books.length > 0 && (
+              <div className="grid gap-2">
+                <h4 className="text-sm font-medium flex items-center gap-1.5">
+                  <BookOpenIcon className="size-4" />
+                  {t("invoices.detail.boundBooks")}
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {invoice.books.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs hover:bg-accent/50 transition-colors cursor-pointer"
+                      onClick={() => {
+                        onClose();
+                        navigate(`/books?bookId=${b.bookId}`);
+                      }}
+                    >
+                      <BookOpenIcon className="size-3.5 text-muted-foreground" />
+                      <span className="font-medium">{b.title}</span>
+                      {b.author && (
+                        <span className="text-muted-foreground">
+                          {b.author}
+                        </span>
+                      )}
                     </button>
                   ))}
                 </div>

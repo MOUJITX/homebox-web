@@ -9,6 +9,8 @@ import {
   CreditCardIcon,
   StethoscopeIcon,
   FileTextIcon,
+  TicketIcon,
+  BookOpenIcon,
 } from "lucide-react";
 import type {
   Invoice,
@@ -312,6 +314,14 @@ const InvoicesPage = () => {
                           type: "document" as const,
                           data: d,
                         })),
+                        ...(invoice.books || []).map((b) => ({
+                          type: "book" as const,
+                          data: b,
+                        })),
+                        ...(invoice.trips || []).map((tr) => ({
+                          type: "trip" as const,
+                          data: tr,
+                        })),
                       ];
                       if (allBounds.length === 0) return "—";
                       const first = allBounds[0];
@@ -361,11 +371,26 @@ const InvoicesPage = () => {
                                 {first.data.patientName}
                               </span>
                             </>
-                          ) : (
+                          ) : first.type === "document" ? (
                             <>
                               <FileTextIcon className="size-4 shrink-0 text-muted-foreground" />
                               <span className="text-xs truncate">
                                 {first.data.documentName}
+                              </span>
+                            </>
+                          ) : first.type === "book" ? (
+                            <>
+                              <BookOpenIcon className="size-4 shrink-0 text-muted-foreground" />
+                              <span className="text-xs truncate">
+                                {first.data.title}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <TicketIcon className="size-4 shrink-0 text-muted-foreground" />
+                              <span className="text-xs truncate">
+                                {first.data.departurePlace} →{" "}
+                                {first.data.arrivalPlace}
                               </span>
                             </>
                           )}

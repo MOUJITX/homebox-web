@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   PlusIcon,
@@ -122,6 +123,23 @@ const BooksPage = () => {
   const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [deletingBook, setDeletingBook] = useState<Book | null>(null);
   const [detailBookId, setDetailBookId] = useState<number | null>(null);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const bookIdParam = searchParams.get("bookId");
+    if (bookIdParam) {
+      const id = Number(bookIdParam);
+      if (!Number.isNaN(id)) {
+        setDetailBookId(id);
+        const next = new URLSearchParams(searchParams);
+        next.delete("bookId");
+        const query = next.toString();
+        navigate(query ? `/books?${query}` : "/books", { replace: true });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
   const [locationManagerOpen, setLocationManagerOpen] = useState(false);

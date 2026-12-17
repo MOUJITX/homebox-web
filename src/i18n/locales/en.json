@@ -529,6 +529,7 @@
       "boundSubscriptions": "Bound Subscriptions",
       "boundVisits": "Bound Visit Records",
       "boundDocuments": "Bound Documents",
+      "boundBooks": "Bound Books",
       "boundTrips": "Bound Trips",
       "generateTrip": "Generate Trip Record",
       "noBoundAssets": "Not bound to any asset."
