@@ -28,9 +28,11 @@ import {
   SelectPopup,
   SelectItem,
 } from "@/components/ui/select";
-import { PlusIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import MaskedInput from "@/components/settings/MaskedInput";
 import AiModelsDialog from "@/components/settings/AiModelsDialog";
+import AiPromptDialog from "@/components/settings/AiPromptDialog";
 import NotificationConfigCard from "@/components/settings/NotificationConfigCard";
 import ElasticsearchConfigCard from "@/components/settings/ElasticsearchConfigCard";
 import OidcConfigCard from "@/components/settings/OidcConfigCard";
@@ -175,13 +177,33 @@ const ConfigGroupCard = ({
   );
 };
 
+const AI_PROMPT_ITEMS = [
+  {
+    key: "ai.system-prompt",
+    labelKey: "settings.ai.fields.systemPrompt",
+    placeholderKey: "settings.ai.placeholders.systemPrompt",
+  },
+  {
+    key: "ai.visit-record-prompt",
+    labelKey: "settings.ai.fields.visitRecordPrompt",
+    placeholderKey: "settings.ai.placeholders.visitRecordPrompt",
+  },
+  {
+    key: "ai.trip-record-prompt",
+    labelKey: "settings.ai.fields.tripRecordPrompt",
+    placeholderKey: "settings.ai.placeholders.tripRecordPrompt",
+  },
+] as const;
+
+type AiPromptItem = (typeof AI_PROMPT_ITEMS)[number];
+
 const AiConfigCard = () => {
   const { t } = useTranslation();
   const [models, setModels] = useState<AiModel[]>([]);
   const [activeModelId, setActiveModelId] = useState("");
-  const [systemPrompt, setSystemPrompt] = useState("");
-  const [visitRecordPrompt, setVisitRecordPrompt] = useState("");
-  const [tripRecordPrompt, setTripRecordPrompt] = useState("");
+  const [prompts, setPrompts] = useState<Record<string, string>>({});
+  const [editingPrompt, setEditingPrompt] = useState<AiPromptItem | null>(null);
+  const [savingPrompt, setSavingPrompt] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -200,9 +222,11 @@ const AiConfigCard = () => {
         setModels([]);
       }
       setActiveModelId(map["ai.active-model"] ?? "");
-      setSystemPrompt(map["ai.system-prompt"] ?? "");
-      setVisitRecordPrompt(map["ai.visit-record-prompt"] ?? "");
-      setTripRecordPrompt(map["ai.trip-record-prompt"] ?? "");
+      const nextPrompts: Record<string, string> = {};
+      for (const item of AI_PROMPT_ITEMS) {
+        nextPrompts[item.key] = map[item.key] ?? "";
+      }
+      setPrompts(nextPrompts);
     } catch {
       // handled by interceptor
     } finally {
@@ -221,9 +245,7 @@ const AiConfigCard = () => {
       const payload: Record<string, string> = {
         "ai.models": JSON.stringify(models),
         "ai.active-model": activeModelId,
-        "ai.system-prompt": systemPrompt,
-        "ai.visit-record-prompt": visitRecordPrompt,
-        "ai.trip-record-prompt": tripRecordPrompt,
+        ...prompts,
       };
       await saveSystemConfigGroup("ai", payload);
       toast.success(t("settings.saveSuccess"));
@@ -232,6 +254,20 @@ const AiConfigCard = () => {
       toast.error(getErrorMessage(err) ?? t("settings.saveFailed"));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePromptSave = async (key: string, nextValue: string) => {
+    setSavingPrompt(true);
+    try {
+      await saveSystemConfigGroup("ai", { [key]: nextValue });
+      setPrompts((prev) => ({ ...prev, [key]: nextValue }));
+      toast.success(t("settings.saveSuccess"));
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("settings.saveFailed"));
+      throw err;
+    } finally {
+      setSavingPrompt(false);
     }
   };
 
@@ -283,7 +319,7 @@ const AiConfigCard = () => {
           <CardTitle>{t("settings.ai.title")}</CardTitle>
           <CardDescription>{t("settings.ai.description")}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid gap-5">
           <div className="grid gap-2">
             <Label>{t("settings.ai.fields.model")}</Label>
             <div className="flex gap-2">
@@ -326,45 +362,49 @@ const AiConfigCard = () => {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="ai-system-prompt">
-              {t("settings.ai.fields.systemPrompt")}
-            </Label>
-            <textarea
-              id="ai-system-prompt"
-              value={systemPrompt}
-              onChange={(e) => setSystemPrompt(e.target.value)}
-              placeholder={t("settings.ai.placeholders.systemPrompt")}
-              rows={6}
-              className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="ai-visit-record-prompt">
-              {t("settings.ai.fields.visitRecordPrompt")}
-            </Label>
-            <textarea
-              id="ai-visit-record-prompt"
-              value={visitRecordPrompt}
-              onChange={(e) => setVisitRecordPrompt(e.target.value)}
-              placeholder={t("settings.ai.placeholders.visitRecordPrompt")}
-              rows={4}
-              className="flex min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="ai-trip-record-prompt">
-              {t("settings.ai.fields.tripRecordPrompt")}
-            </Label>
-            <textarea
-              id="ai-trip-record-prompt"
-              value={tripRecordPrompt}
-              onChange={(e) => setTripRecordPrompt(e.target.value)}
-              placeholder={t("settings.ai.placeholders.tripRecordPrompt")}
-              rows={4}
-              className="flex min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            />
+            <Label>{t("settings.ai.promptsTitle")}</Label>
+            <div className="divide-y rounded-lg border">
+              {AI_PROMPT_ITEMS.map((item) => {
+                const value = prompts[item.key] ?? "";
+                const customized = value.trim().length > 0;
+                return (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-4 px-3.5 py-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">
+                          {t(item.labelKey)}
+                        </span>
+                        <Badge
+                          variant={customized ? "default" : "secondary"}
+                          className="text-[11px]"
+                        >
+                          {customized
+                            ? t("settings.ai.promptCustomized")
+                            : t("settings.ai.promptDefault")}
+                        </Badge>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {customized
+                          ? value.replace(/\s+/g, " ").trim()
+                          : t(item.placeholderKey)}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setEditingPrompt(item)}
+                    >
+                      <PencilIcon className="mr-1.5 size-3.5" />
+                      {t("common.edit")}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </CardContent>
         <CardFooter className="gap-2">
@@ -382,6 +422,22 @@ const AiConfigCard = () => {
         onOpenChange={setDialogOpen}
         models={models}
         onSave={handleModelsSave}
+      />
+
+      <AiPromptDialog
+        open={!!editingPrompt}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setEditingPrompt(null);
+        }}
+        title={editingPrompt ? t(editingPrompt.labelKey) : ""}
+        placeholder={editingPrompt ? t(editingPrompt.placeholderKey) : ""}
+        value={editingPrompt ? (prompts[editingPrompt.key] ?? "") : ""}
+        saving={savingPrompt}
+        onSave={async (nextVal) => {
+          if (editingPrompt) {
+            await handlePromptSave(editingPrompt.key, nextVal);
+          }
+        }}
       />
     </>
   );

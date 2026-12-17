@@ -815,6 +815,11 @@
         "tripRecordPrompt": "Leave empty to use the default trip record prompt"
       },
       "noModels": "No models configured. Click + to add one.",
+      "promptsTitle": "Module Prompts",
+      "promptDefault": "Default",
+      "promptCustomized": "Custom",
+      "promptDialogDescription": "Customize the AI extraction prompt for this module. Leave empty and save to restore the built-in default.",
+      "resetDefaultPrompt": "Reset to Default",
       "testSuccess": "AI connection successful",
       "testFailed": "AI connection failed: {{message}}",
       "models": {

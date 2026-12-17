@@ -984,6 +984,11 @@
         "tripRecordPrompt": "留空则使用默认行程记录提示词"
       },
       "noModels": "暂无模型，请点击 + 添加",
+      "promptsTitle": "模块提示词配置",
+      "promptDefault": "默认",
+      "promptCustomized": "自定义",
+      "promptDialogDescription": "自定义该模块的 AI 解析提示词，留空保存即可恢复系统默认提示词。",
+      "resetDefaultPrompt": "恢复默认",
       "testSuccess": "AI 连接成功",
       "testFailed": "AI 连接失败：{{message}}",
       "models": {
