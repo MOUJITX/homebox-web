@@ -19,6 +19,7 @@ import { useBookLocations } from "@/hooks/queries/useBookLocations";
 import { useBookSeries } from "@/hooks/queries/useBookSeries";
 import { useBooks } from "@/hooks/queries/useBooks";
 import { bookKeys } from "@/hooks/queries/bookKeys";
+import AuthImg from "@/components/AuthImg";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -385,16 +386,16 @@ const BooksPage = () => {
                 </TableHeader>
                 <TableBody>
                   {pageData.content.map((book) => (
-                    <TableRow key={book.id}>
+                    <TableRow
+                      key={book.id}
+                      className="cursor-pointer"
+                      onClick={() => setDetailBookId(book.id)}
+                    >
                       <TableCell>
-                        <button
-                          type="button"
-                          className="size-8 overflow-hidden rounded"
-                          onClick={() => setDetailBookId(book.id)}
-                        >
+                        <div className="size-8 overflow-hidden rounded">
                           {book.firstPictureUrl ? (
-                            <img
-                              src={book.firstPictureUrl}
+                            <AuthImg
+                              url={book.firstPictureUrl}
                               alt=""
                               className="size-8 object-cover"
                             />
@@ -403,16 +404,12 @@ const BooksPage = () => {
                               <BookIcon className="size-4" />
                             </div>
                           )}
-                        </button>
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <button
-                          type="button"
-                          className="text-left text-sm font-medium hover:underline"
-                          onClick={() => setDetailBookId(book.id)}
-                        >
+                        <span className="text-sm font-medium">
                           {book.title}
-                        </button>
+                        </span>
                         {book.serialized && book.childCount > 0 && (
                           <span className="ml-1 text-xs text-muted-foreground">
                             (+{book.childCount})
@@ -442,7 +439,10 @@ const BooksPage = () => {
                       <TableCell className="font-mono text-xs">
                         {book.customBarcode}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell
+                        className="text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex justify-end gap-1">
                           <Button
                             variant="ghost"
@@ -491,8 +491,8 @@ const BooksPage = () => {
                   >
                     <div className="aspect-[3/4] bg-muted">
                       {book.firstPictureUrl ? (
-                        <img
-                          src={book.firstPictureUrl}
+                        <AuthImg
+                          url={book.firstPictureUrl}
                           alt=""
                           className="size-full object-cover"
                         />

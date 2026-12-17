@@ -1201,6 +1201,7 @@
     "addBookDescription": "Enter book details or search via Douban",
     "selectCategory": "Select Category",
     "addChildBook": "Add Issue/Volume",
+    "copyPreviousIssue": "Copy Previous Issue",
     "editBook": "Edit Book",
     "deleteBook": "Delete Book",
     "bookDetail": "Book Detail",

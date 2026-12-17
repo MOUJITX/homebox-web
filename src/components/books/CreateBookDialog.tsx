@@ -1,9 +1,9 @@
-import { useState, useEffect, useRef, type SubmitEvent } from "react";
+import { useState, useEffect, useRef, useMemo, type SubmitEvent } from "react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { CopyIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { createBook, lookupDouban, checkIsbn } from "@/api/books";
-import type { DoubanLookupResult, IsbnCheckResult } from "@/api/books";
+import type { Book, DoubanLookupResult, IsbnCheckResult } from "@/api/books";
 import { getErrorMessage } from "@/lib/error";
 import { useBookCategories } from "@/hooks/queries/useBookCategories";
 import { useBookLocations } from "@/hooks/queries/useBookLocations";
@@ -32,6 +32,52 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import BookCategoryManagerDialog from "./BookCategoryManagerDialog";
 import BookLocationManagerDialog from "./BookLocationManagerDialog";
 
+const PURE_DIGITS_RE = /^\d+$/;
+
+const compareIssueNumber = (a: Book, b: Book): number => {
+  const aRaw = (a.issueNumber ?? "").trim();
+  const bRaw = (b.issueNumber ?? "").trim();
+  const aNumeric = PURE_DIGITS_RE.test(aRaw);
+  const bNumeric = PURE_DIGITS_RE.test(bRaw);
+
+  if (aNumeric && bNumeric) {
+    const diff = Number(aRaw) - Number(bRaw);
+    if (diff !== 0) return diff;
+  } else if (aNumeric !== bNumeric) {
+    const aHasDigit = /\d/.test(aRaw);
+    const bHasDigit = /\d/.test(bRaw);
+    if (aHasDigit !== bHasDigit) return aHasDigit ? 1 : -1;
+    const cmp = aRaw.localeCompare(bRaw, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    });
+    if (cmp !== 0) return cmp;
+  } else {
+    const cmp = aRaw.localeCompare(bRaw, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    });
+    if (cmp !== 0) return cmp;
+  }
+
+  return a.id - b.id;
+};
+
+const findLatestIssue = (children: Book[]): Book | null => {
+  if (children.length === 0) return null;
+  return children.reduce((best, cur) =>
+    compareIssueNumber(cur, best) > 0 ? cur : best,
+  );
+};
+
+const incrementPureNumericIssue = (
+  issueNumber: string | null | undefined,
+): string => {
+  const trimmed = (issueNumber ?? "").trim();
+  if (!PURE_DIGITS_RE.test(trimmed)) return "";
+  return String(Number(trimmed) + 1).padStart(trimmed.length, "0");
+};
+
 interface CreateBookDialogProps {
   readonly open: boolean;
   readonly parentId?: number | null;
@@ -40,6 +86,7 @@ interface CreateBookDialogProps {
     categoryId: number;
     locationId: number;
   } | null;
+  readonly existingChildren?: Book[];
   readonly preFill?: {
     categoryId: number;
     serialized: boolean;
@@ -59,6 +106,7 @@ const CreateBookDialog = ({
   parentId = null,
   parentBarcode = null,
   parentFields = null,
+  existingChildren = [],
   preFill = null,
   onClose,
   onSuccess,
@@ -80,7 +128,9 @@ const CreateBookDialog = ({
   const [categoryId, setCategoryId] = useState<number | null>(
     parentFields?.categoryId ?? preFill?.categoryId ?? null,
   );
-  const [locationId, setLocationId] = useState<number | null>(null);
+  const [locationId, setLocationId] = useState<number | null>(
+    parentFields?.locationId ?? null,
+  );
   const [status, setStatus] = useState("WANT_TO_READ");
   const [purchaseDate, setPurchaseDate] = useState("");
   const [purchasePrice, setPurchasePrice] = useState("");
@@ -102,13 +152,21 @@ const CreateBookDialog = ({
   );
   const isbnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const latestChild = useMemo(
+    () => (parentId ? findLatestIssue(existingChildren) : null),
+    [parentId, existingChildren],
+  );
+
   useEffect(() => {
     if (!open) return;
-    if (preFill) {
+    if (parentFields) {
+      setCategoryId(parentFields.categoryId);
+      setLocationId(parentFields.locationId);
+    } else if (preFill) {
       setCategoryId(preFill.categoryId);
       setSerialized(preFill.serialized);
     }
-  }, [open, preFill]);
+  }, [open, parentFields, preFill]);
 
   useEffect(() => {
     if (isbnTimerRef.current) {
@@ -228,6 +286,27 @@ const CreateBookDialog = ({
     }
   };
 
+  const handleCopyPreviousIssue = () => {
+    if (!latestChild) return;
+    setTitle(latestChild.title);
+    setAuthor(latestChild.author ?? "");
+    setIsbn(latestChild.isbn ?? "");
+    setIssueNumber(incrementPureNumericIssue(latestChild.issueNumber));
+    setPublisher(latestChild.publisher ?? "");
+    setPublishDate(latestChild.publishDate ?? "");
+    setDescription(latestChild.description ?? "");
+    setCategoryId(latestChild.categoryId);
+    setLocationId(latestChild.locationId);
+    setStatus(latestChild.status);
+    setPurchaseDate(latestChild.purchaseDate ?? "");
+    setPurchasePrice(
+      latestChild.purchasePrice != null
+        ? String(latestChild.purchasePrice)
+        : "",
+    );
+    setNote(latestChild.note ?? "");
+  };
+
   return (
     <>
       <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
@@ -244,6 +323,27 @@ const CreateBookDialog = ({
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="grid gap-4">
+            {parentId && latestChild && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+                <span className="truncate text-xs text-muted-foreground">
+                  {latestChild.issueNumber
+                    ? `#${latestChild.issueNumber} · `
+                    : ""}
+                  {latestChild.title}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={handleCopyPreviousIssue}
+                >
+                  <CopyIcon className="size-3.5" />
+                  {t("books.copyPreviousIssue")}
+                </Button>
+              </div>
+            )}
+
             {!parentId && (
               <div className="flex gap-2">
                 <Input

@@ -202,7 +202,7 @@ const BookDetailDrawer = ({ bookId, open, onClose }: BookDetailDrawerProps) => {
               )}
 
               <PictureManager
-                pictures={detail.pictures}
+                pictures={detail.pictures ?? []}
                 onSync={async (fileIds) => {
                   const pictures = detail.pictures ?? [];
                   const currentIds = new Set(pictures.map((p) => p.fileId));
@@ -216,6 +216,7 @@ const BookDetailDrawer = ({ bookId, open, onClose }: BookDetailDrawerProps) => {
                       .map((p) => deleteBookPicture(bookId!, p.id)),
                   ]);
                   void invalidate.invalidateDetail(bookId!);
+                  void invalidate.invalidateList();
                 }}
               />
 
@@ -350,6 +351,7 @@ const BookDetailDrawer = ({ bookId, open, onClose }: BookDetailDrawerProps) => {
               categoryId: detail.categoryId,
               locationId: detail.locationId,
             }}
+            existingChildren={detail.children ?? []}
             onClose={() => setCreateChildOpen(false)}
             onSuccess={() => void invalidate.invalidateDetail(bookId!)}
           />
