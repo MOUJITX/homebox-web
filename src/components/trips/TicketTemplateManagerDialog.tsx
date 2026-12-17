@@ -5,6 +5,7 @@ import {
   CopyIcon,
   PencilIcon,
   PlusIcon,
+  RotateCcwIcon,
   StarIcon,
   TrashIcon,
 } from "lucide-react";
@@ -12,6 +13,7 @@ import type { TicketTemplate } from "@/api/trips";
 import {
   useDeleteTicketTemplate,
   useDuplicateTicketTemplate,
+  useResetTicketTemplate,
   useSetDefaultTicketTemplate,
   useTicketTemplates,
 } from "@/hooks/queries/useTrips";
@@ -42,6 +44,7 @@ export const TicketTemplateManagerDialog = ({
   const { data: templates = [], isLoading } = useTicketTemplates();
   const duplicateMutation = useDuplicateTicketTemplate();
   const setDefaultMutation = useSetDefaultTicketTemplate();
+  const resetMutation = useResetTicketTemplate();
   const deleteMutation = useDeleteTicketTemplate();
 
   const [editorOpen, setEditorOpen] = useState(false);
@@ -69,6 +72,16 @@ export const TicketTemplateManagerDialog = ({
     try {
       await setDefaultMutation.mutateAsync(tpl.id);
       toast.success(t("trips.templates.defaultSuccess"));
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    }
+  };
+
+  const handleReset = async (tpl: TicketTemplate) => {
+    if (!window.confirm(t("trips.templates.resetConfirm"))) return;
+    try {
+      await resetMutation.mutateAsync(tpl.id);
+      toast.success(t("trips.templates.resetSuccess"));
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
     }
@@ -158,33 +171,40 @@ export const TicketTemplateManagerDialog = ({
                     <Button
                       size="sm"
                       variant="outline"
+                      onClick={() => {
+                        setEditingTemplate(tpl);
+                        setEditorOpen(true);
+                      }}
+                    >
+                      <PencilIcon className="mr-1 size-3.5" />
+                      {t("common.edit")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
                       onClick={() => handleDuplicate(tpl)}
                     >
                       <CopyIcon className="mr-1 size-3.5" />
                       {t("trips.templates.duplicate")}
                     </Button>
-                    {!tpl.builtIn && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setEditingTemplate(tpl);
-                            setEditorOpen(true);
-                          }}
-                        >
-                          <PencilIcon className="mr-1 size-3.5" />
-                          {t("common.edit")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => handleDelete(tpl)}
-                        >
-                          <TrashIcon className="mr-1 size-3.5" />
-                          {t("common.delete")}
-                        </Button>
-                      </>
+                    {tpl.builtIn ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleReset(tpl)}
+                      >
+                        <RotateCcwIcon className="mr-1 size-3.5" />
+                        {t("trips.templates.resetDefault")}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleDelete(tpl)}
+                      >
+                        <TrashIcon className="mr-1 size-3.5" />
+                        {t("common.delete")}
+                      </Button>
                     )}
                   </div>
                 </div>

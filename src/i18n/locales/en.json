@@ -1416,7 +1416,10 @@
       "duplicateSuccess": "Duplicated as a custom template",
       "defaultSuccess": "Set as default template",
       "deleteConfirm": "Delete this custom template?",
-      "deleteSuccess": "Template deleted"
+      "deleteSuccess": "Template deleted",
+      "resetDefault": "Reset Default",
+      "resetConfirm": "Reset this built-in template back to the system default layout?",
+      "resetSuccess": "Template reset to system default"
     },
     "designer": {
       "createTitle": "New Custom Ticket Template",

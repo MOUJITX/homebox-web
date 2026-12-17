@@ -1416,7 +1416,10 @@
       "duplicateSuccess": "已复制为自定义模板，可直接拖拽调整",
       "defaultSuccess": "已设为该类型默认模板",
       "deleteConfirm": "确定要删除这个自定义模板吗？",
-      "deleteSuccess": "模板已删除"
+      "deleteSuccess": "模板已删除",
+      "resetDefault": "恢复默认",
+      "resetConfirm": "确定将该内置模板恢复为系统默认布局吗？当前修改将被重置。",
+      "resetSuccess": "已恢复为系统默认布局"
     },
     "designer": {
       "createTitle": "新建自定义票面模板",

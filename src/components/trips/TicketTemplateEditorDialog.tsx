@@ -382,6 +382,7 @@ export const TicketTemplateEditorDialog = ({
                 <div className="grid gap-1">
                   <Label>{t("trips.fields.tripType")}</Label>
                   <Select
+                    disabled={Boolean(template?.builtIn)}
                     value={tripType}
                     onValueChange={(v) => setTripType(v as TripType)}
                   >
@@ -446,6 +447,7 @@ export const TicketTemplateEditorDialog = ({
                   }}
                 >
                   <TicketCardRenderer
+                    template={template}
                     layoutOverride={layout}
                     aspectRatioOverride={aspectRatio}
                     backgroundUrlOverride={clearBgFile ? null : backgroundUrl}

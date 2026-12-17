@@ -12,6 +12,7 @@ import {
   getTrips,
   getTripSuggestions,
   getTripSummary,
+  resetTicketTemplate,
   setDefaultTicketTemplate,
   syncTripAttachments,
   syncTripPictures,
@@ -237,6 +238,17 @@ export const useSetDefaultTicketTemplate = () => {
     mutationFn: async (id: number) => (await setDefaultTicketTemplate(id)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
+    },
+  });
+};
+
+export const useResetTicketTemplate = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => (await resetTicketTemplate(id)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
+      void qc.invalidateQueries({ queryKey: tripKeys.all });
     },
   });
 };

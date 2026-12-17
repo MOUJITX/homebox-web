@@ -325,5 +325,8 @@ export const duplicateTicketTemplate = (id: number, name?: string) =>
 export const setDefaultTicketTemplate = (id: number) =>
   axios.post<TicketTemplate>(`/ticket-templates/${id}/default`);
 
+export const resetTicketTemplate = (id: number) =>
+  axios.post<TicketTemplate>(`/ticket-templates/${id}/reset`);
+
 export const deleteTicketTemplate = (id: number) =>
   axios.delete(`/ticket-templates/${id}`);
