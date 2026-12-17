@@ -974,12 +974,14 @@
       "fields": {
         "model": "AI 模型",
         "systemPrompt": "系统提示词（发票）",
-        "visitRecordPrompt": "系统提示词（就诊记录）"
+        "visitRecordPrompt": "系统提示词（就诊记录）",
+        "tripRecordPrompt": "系统提示词（行程记录）"
       },
       "placeholders": {
         "model": "选择一个 AI 模型",
         "systemPrompt": "留空则使用默认发票提示词",
-        "visitRecordPrompt": "留空则使用默认就诊记录提示词"
+        "visitRecordPrompt": "留空则使用默认就诊记录提示词",
+        "tripRecordPrompt": "留空则使用默认行程记录提示词"
       },
       "noModels": "暂无模型，请点击 + 添加",
       "testSuccess": "AI 连接成功",

@@ -805,12 +805,14 @@
       "fields": {
         "model": "AI Model",
         "systemPrompt": "System Prompt (Invoice)",
-        "visitRecordPrompt": "System Prompt (Visit Record)"
+        "visitRecordPrompt": "System Prompt (Visit Record)",
+        "tripRecordPrompt": "System Prompt (Trip Record)"
       },
       "placeholders": {
         "model": "Select an AI model",
         "systemPrompt": "Leave empty to use the default invoice prompt",
-        "visitRecordPrompt": "Leave empty to use the default visit record prompt"
+        "visitRecordPrompt": "Leave empty to use the default visit record prompt",
+        "tripRecordPrompt": "Leave empty to use the default trip record prompt"
       },
       "noModels": "No models configured. Click + to add one.",
       "testSuccess": "AI connection successful",

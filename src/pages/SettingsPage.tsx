@@ -181,6 +181,7 @@ const AiConfigCard = () => {
   const [activeModelId, setActiveModelId] = useState("");
   const [systemPrompt, setSystemPrompt] = useState("");
   const [visitRecordPrompt, setVisitRecordPrompt] = useState("");
+  const [tripRecordPrompt, setTripRecordPrompt] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -201,6 +202,7 @@ const AiConfigCard = () => {
       setActiveModelId(map["ai.active-model"] ?? "");
       setSystemPrompt(map["ai.system-prompt"] ?? "");
       setVisitRecordPrompt(map["ai.visit-record-prompt"] ?? "");
+      setTripRecordPrompt(map["ai.trip-record-prompt"] ?? "");
     } catch {
       // handled by interceptor
     } finally {
@@ -221,6 +223,7 @@ const AiConfigCard = () => {
         "ai.active-model": activeModelId,
         "ai.system-prompt": systemPrompt,
         "ai.visit-record-prompt": visitRecordPrompt,
+        "ai.trip-record-prompt": tripRecordPrompt,
       };
       await saveSystemConfigGroup("ai", payload);
       toast.success(t("settings.saveSuccess"));
@@ -345,6 +348,20 @@ const AiConfigCard = () => {
               value={visitRecordPrompt}
               onChange={(e) => setVisitRecordPrompt(e.target.value)}
               placeholder={t("settings.ai.placeholders.visitRecordPrompt")}
+              rows={4}
+              className="flex min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="ai-trip-record-prompt">
+              {t("settings.ai.fields.tripRecordPrompt")}
+            </Label>
+            <textarea
+              id="ai-trip-record-prompt"
+              value={tripRecordPrompt}
+              onChange={(e) => setTripRecordPrompt(e.target.value)}
+              placeholder={t("settings.ai.placeholders.tripRecordPrompt")}
               rows={4}
               className="flex min-h-16 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             />
