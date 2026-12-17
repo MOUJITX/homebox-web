@@ -542,15 +542,30 @@ export const TicketTemplateEditorDialog = ({
                   </Label>
                   <Select
                     value={layout.background.type}
-                    onValueChange={(v) =>
+                    onValueChange={(v) => {
+                      const nextType = v as "solid" | "gradient" | "image";
                       setLayout((prev) => ({
                         ...prev,
-                        background: {
-                          ...prev.background,
-                          type: v as "solid" | "gradient" | "image",
-                        },
-                      }))
-                    }
+                        background:
+                          nextType === "gradient"
+                            ? {
+                                ...prev.background,
+                                type: "gradient",
+                                gradientFrom:
+                                  prev.background.gradientFrom ?? "#cce6f8",
+                                gradientTo:
+                                  prev.background.gradientTo ?? "#f8fafc",
+                              }
+                            : {
+                                ...prev.background,
+                                type: nextType,
+                                color:
+                                  prev.background.color ??
+                                  prev.background.gradientFrom ??
+                                  "#ffffff",
+                              },
+                      }));
+                    }}
                   >
                     <SelectTrigger className="h-8">
                       <SelectValue>

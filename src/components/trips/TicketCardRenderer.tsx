@@ -136,6 +136,16 @@ export const TicketCardRenderer = ({
       setBgBlobUrl(null);
       return;
     }
+    if (
+      bgUrl.startsWith("/oss/") ||
+      bgUrl.startsWith("http://") ||
+      bgUrl.startsWith("https://") ||
+      bgUrl.startsWith("data:") ||
+      bgUrl.startsWith("blob:")
+    ) {
+      setBgBlobUrl(bgUrl);
+      return;
+    }
     let revoked = false;
     let objectUrl: string | null = null;
     const path = bgUrl.startsWith("/api/") ? bgUrl.slice(4) : bgUrl;
@@ -157,7 +167,6 @@ export const TicketCardRenderer = ({
 
   const scale = width / (layout.baseWidth || 400);
   const bg = layout.background ?? { type: "solid", color: "#ffffff" };
-
   const builtinBg = template?.templateKey
     ? BUILTIN_TICKET_BACKGROUNDS[template.templateKey]
     : undefined;
@@ -172,7 +181,7 @@ export const TicketCardRenderer = ({
     backgroundImage: resolvedBgImage
       ? `url(${resolvedBgImage})`
       : bg.type === "gradient"
-        ? `linear-gradient(${bg.gradientAngle ?? 180}deg, ${bg.gradientFrom ?? "#ffffff"}, ${bg.gradientTo ?? "#f8fafc"})`
+        ? `linear-gradient(${bg.gradientAngle ?? 180}deg, ${bg.gradientFrom ?? "#cce6f8"}, ${bg.gradientTo ?? "#f8fafc"})`
         : undefined,
     backgroundSize: "cover",
     backgroundPosition: "center",
