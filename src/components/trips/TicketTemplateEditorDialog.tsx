@@ -614,6 +614,13 @@ export const TicketTemplateEditorDialog = ({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7"
+                        title={t("trips.designer.layerUp")}
+                        disabled={
+                          layout.elements.findIndex(
+                            (e) => e.id === selectedElement.id,
+                          ) >=
+                          layout.elements.length - 1
+                        }
                         onClick={() => moveElementOrder(selectedElement.id, 1)}
                       >
                         <MoveUpIcon className="size-3.5" />
@@ -623,6 +630,12 @@ export const TicketTemplateEditorDialog = ({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7"
+                        title={t("trips.designer.layerDown")}
+                        disabled={
+                          layout.elements.findIndex(
+                            (e) => e.id === selectedElement.id,
+                          ) <= 0
+                        }
                         onClick={() => moveElementOrder(selectedElement.id, -1)}
                       >
                         <MoveDownIcon className="size-3.5" />
@@ -632,6 +645,7 @@ export const TicketTemplateEditorDialog = ({
                         size="icon"
                         variant="destructive"
                         className="h-7 w-7"
+                        title={t("common.delete")}
                         onClick={() => removeElement(selectedElement.id)}
                       >
                         <TrashIcon className="size-3.5" />

@@ -194,6 +194,7 @@ export const TicketCardRenderer = ({
       top: `${el.y}%`,
       width: `${el.w}%`,
       height: `${el.h}%`,
+      isolation: "isolate",
       transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
     };
 
