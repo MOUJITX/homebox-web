@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Rnd } from "react-rnd";
 import { toast } from "sonner";
@@ -71,7 +71,7 @@ export const TicketTemplateEditorDialog = ({
   template,
 }: TicketTemplateEditorDialogProps) => {
   const { t } = useTranslation();
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const [overlayEl, setOverlayEl] = useState<HTMLDivElement | null>(null);
 
   const [name, setName] = useState("");
   const [tripType, setTripType] = useState<TripType>("FLIGHT");
@@ -179,19 +179,23 @@ export const TicketTemplateEditorDialog = ({
   }, [open, template]);
 
   useEffect(() => {
-    const el = canvasRef.current;
-    if (!el) return;
+    if (!overlayEl) return;
     const syncSize = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
-        setCanvasSize({ width: rect.width, height: rect.height });
+      const width = overlayEl.clientWidth;
+      const height = overlayEl.clientHeight;
+      if (width > 0 && height > 0) {
+        setCanvasSize({ width, height });
       }
     };
     syncSize();
+    const rafId = requestAnimationFrame(syncSize);
     const obs = new ResizeObserver(syncSize);
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [aspectRatio, open]);
+    obs.observe(overlayEl);
+    return () => {
+      cancelAnimationFrame(rafId);
+      obs.disconnect();
+    };
+  }, [overlayEl, aspectRatio, open]);
 
   const selectedElement = useMemo(
     () => layout.elements.find((e) => e.id === selectedId) ?? null,
@@ -435,7 +439,6 @@ export const TicketTemplateEditorDialog = ({
                 onMouseDown={() => setSelectedId(null)}
               >
                 <div
-                  ref={canvasRef}
                   className="relative w-full"
                   style={{
                     maxWidth: aspectRatio < 0.8 ? "270px" : "560px",
@@ -448,55 +451,57 @@ export const TicketTemplateEditorDialog = ({
                     backgroundUrlOverride={clearBgFile ? null : backgroundUrl}
                     data={sampleData}
                   />
-                  {/* Interactive react-rnd drag/resize overlay */}
-                  {layout.elements.map((el) => {
-                    const pxX = (el.x / 100) * canvasSize.width;
-                    const pxY = (el.y / 100) * canvasSize.height;
-                    const pxW = Math.max(12, (el.w / 100) * canvasSize.width);
-                    const pxH = Math.max(8, (el.h / 100) * canvasSize.height);
-                    const isSelected = selectedId === el.id;
+                  {/* Interactive react-rnd drag/resize overlay aligned to TicketCardRenderer inner padding box */}
+                  <div ref={setOverlayEl} className="absolute inset-px">
+                    {layout.elements.map((el) => {
+                      const pxX = (el.x / 100) * canvasSize.width;
+                      const pxY = (el.y / 100) * canvasSize.height;
+                      const pxW = Math.max(12, (el.w / 100) * canvasSize.width);
+                      const pxH = Math.max(8, (el.h / 100) * canvasSize.height);
+                      const isSelected = selectedId === el.id;
 
-                    return (
-                      <Rnd
-                        key={el.id}
-                        bounds="parent"
-                        size={{ width: pxW, height: pxH }}
-                        position={{ x: pxX, y: pxY }}
-                        onMouseDown={(e) => {
-                          e.stopPropagation();
-                          setSelectedId(el.id);
-                        }}
-                        onDragStop={(_, d) => {
-                          updateElement(el.id, {
-                            x: round2((d.x / canvasSize.width) * 100),
-                            y: round2((d.y / canvasSize.height) * 100),
-                          });
-                        }}
-                        onResizeStop={(_, __, ref, ___, pos) => {
-                          updateElement(el.id, {
-                            w: round2(
-                              (ref.offsetWidth / canvasSize.width) * 100,
-                            ),
-                            h: round2(
-                              (ref.offsetHeight / canvasSize.height) * 100,
-                            ),
-                            x: round2((pos.x / canvasSize.width) * 100),
-                            y: round2((pos.y / canvasSize.height) * 100),
-                          });
-                        }}
-                        className={
-                          isSelected
-                            ? "z-20 cursor-move border-2 border-primary bg-primary/10"
-                            : "z-10 cursor-move border border-transparent hover:border-primary/50"
-                        }
-                      >
-                        <div
-                          className="h-full w-full"
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                      </Rnd>
-                    );
-                  })}
+                      return (
+                        <Rnd
+                          key={el.id}
+                          bounds="parent"
+                          size={{ width: pxW, height: pxH }}
+                          position={{ x: pxX, y: pxY }}
+                          onMouseDown={(e) => {
+                            e.stopPropagation();
+                            setSelectedId(el.id);
+                          }}
+                          onDragStop={(_, d) => {
+                            updateElement(el.id, {
+                              x: round2((d.x / canvasSize.width) * 100),
+                              y: round2((d.y / canvasSize.height) * 100),
+                            });
+                          }}
+                          onResizeStop={(_, __, ref, ___, pos) => {
+                            updateElement(el.id, {
+                              w: round2(
+                                (ref.offsetWidth / canvasSize.width) * 100,
+                              ),
+                              h: round2(
+                                (ref.offsetHeight / canvasSize.height) * 100,
+                              ),
+                              x: round2((pos.x / canvasSize.width) * 100),
+                              y: round2((pos.y / canvasSize.height) * 100),
+                            });
+                          }}
+                          className={
+                            isSelected
+                              ? "z-20 cursor-move border-2 border-primary bg-primary/10"
+                              : "z-10 cursor-move border border-transparent hover:border-primary/50"
+                          }
+                        >
+                          <div
+                            className="h-full w-full"
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        </Rnd>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
