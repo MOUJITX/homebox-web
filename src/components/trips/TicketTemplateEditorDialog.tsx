@@ -876,6 +876,27 @@ export const TicketTemplateEditorDialog = ({
                         </div>
                         <div className="grid gap-1">
                           <Label className="text-xs">
+                            {t("trips.designer.lineHeight")}
+                          </Label>
+                          <Input
+                            type="number"
+                            min="0.8"
+                            max="3"
+                            step="0.05"
+                            className="h-8 text-xs"
+                            value={selectedElement.lineHeight ?? 1.25}
+                            onChange={(e) =>
+                              updateElement(selectedElement.id, {
+                                lineHeight: Math.max(
+                                  0.8,
+                                  Math.min(3, Number(e.target.value) || 1.25),
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
                             {t("trips.designer.textBgColor")}
                           </Label>
                           <div className="flex gap-1">

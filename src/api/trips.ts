@@ -41,6 +41,7 @@ export interface TicketElement {
   fontSize?: number;
   fontWeight?: "normal" | "semibold" | "bold";
   fontFamily?: "sans" | "serif" | "mono";
+  lineHeight?: number;
   color?: string;
   align?: "left" | "center" | "right";
   rotation?: number;

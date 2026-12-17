@@ -360,7 +360,7 @@ export const TicketCardRenderer = ({
           fontWeight,
           fontFamily: fontFamilyCss,
           fontVariantNumeric: el.fontFamily ? "tabular-nums" : undefined,
-          lineHeight: 1.25,
+          lineHeight: el.lineHeight ?? 1.25,
           padding: padPx > 0 ? `${padPx}px` : undefined,
           overflow: "hidden",
         }}

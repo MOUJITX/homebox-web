@@ -1484,6 +1484,7 @@
       "color": "Color",
       "rotation": "Rotation",
       "maxLines": "Max Lines",
+      "lineHeight": "Line Height",
       "textBgColor": "Fill Color",
       "dividerStyle": "Line Style",
       "dividerOrientation": "Orientation",
