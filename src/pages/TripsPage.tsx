@@ -291,7 +291,7 @@ const TripsPage = () => {
           {t("trips.empty")}
         </div>
       ) : viewMode === "card" ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-5">
           {trips.map((trip) => {
             const tpl = resolveTemplate(trip.templateId, trip.tripType);
             return (
