@@ -311,7 +311,7 @@ const TripsPage = () => {
                 }}
                 className="group flex cursor-pointer flex-col gap-3 rounded-xl border bg-card p-3 transition-shadow hover:shadow-md"
               >
-                <div className="flex min-h-[168px] items-center justify-center rounded-lg bg-muted/30 p-2">
+                <div className="flex h-60 flex-1 items-center justify-center overflow-hidden rounded-lg bg-muted/30 p-2">
                   <TicketCardRenderer
                     template={tpl}
                     data={{
@@ -333,7 +333,10 @@ const TripsPage = () => {
                       remark: trip.remark,
                       extra: parseExtraData(trip.extraData),
                     }}
-                    maxWidth={(tpl?.aspectRatio ?? 1.5) < 0.8 ? 150 : 380}
+                    maxWidth={Math.min(
+                      380,
+                      Math.round(224 * (tpl?.aspectRatio ?? 1.5)),
+                    )}
                   />
                 </div>
 
