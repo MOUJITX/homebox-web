@@ -403,6 +403,7 @@ export const TicketCardRenderer = ({
               WebkitLineClamp: maxLines,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
+              whiteSpace: "pre-line",
               width: "100%",
             }}
           >
