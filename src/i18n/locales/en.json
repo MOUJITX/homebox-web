@@ -1483,6 +1483,14 @@
       },
       "color": "Color",
       "rotation": "Rotation",
+      "maxLines": "Max Lines",
+      "textBgColor": "Fill Color",
+      "dividerStyle": "Line Style",
+      "dividerOrientation": "Orientation",
+      "orientations": {
+        "horizontal": "Horizontal",
+        "vertical": "Vertical"
+      },
       "borderTitle": "Border Style",
       "borderStyle": "Line Style",
       "borderStyles": {

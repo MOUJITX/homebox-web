@@ -1483,6 +1483,14 @@
       },
       "color": "颜色",
       "rotation": "旋转角度",
+      "maxLines": "最大行数",
+      "textBgColor": "填充底色",
+      "dividerStyle": "线条样式",
+      "dividerOrientation": "方向",
+      "orientations": {
+        "horizontal": "水平",
+        "vertical": "垂直"
+      },
       "borderTitle": "边框样式",
       "borderStyle": "线型",
       "borderStyles": {

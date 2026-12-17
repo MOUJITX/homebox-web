@@ -854,6 +854,174 @@ export const TicketTemplateEditorDialog = ({
                             </SelectPopup>
                           </Select>
                         </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.maxLines")}
+                          </Label>
+                          <Input
+                            type="number"
+                            min="1"
+                            max="20"
+                            className="h-8 text-xs"
+                            value={selectedElement.maxLines ?? 1}
+                            onChange={(e) =>
+                              updateElement(selectedElement.id, {
+                                maxLines: Math.max(
+                                  1,
+                                  Number(e.target.value) || 1,
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.textBgColor")}
+                          </Label>
+                          <div className="flex gap-1">
+                            <Input
+                              type="color"
+                              className="h-8 p-1"
+                              value={
+                                selectedElement.backgroundColor ?? "#ffffff"
+                              }
+                              onChange={(e) =>
+                                updateElement(selectedElement.id, {
+                                  backgroundColor: e.target.value,
+                                })
+                              }
+                            />
+                            {selectedElement.backgroundColor && (
+                              <Button
+                                type="button"
+                                size="icon"
+                                variant="ghost"
+                                className="h-8 w-8 shrink-0"
+                                onClick={() =>
+                                  updateElement(selectedElement.id, {
+                                    backgroundColor: undefined,
+                                  })
+                                }
+                              >
+                                <XIcon className="size-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {selectedElement.type === "badges" && (
+                      <div className="grid gap-1">
+                        <Label className="text-xs">
+                          {t("trips.designer.fontSize")}
+                        </Label>
+                        <Input
+                          type="number"
+                          min="6"
+                          max="48"
+                          className="h-8 text-xs"
+                          value={selectedElement.fontSize ?? 10}
+                          onChange={(e) =>
+                            updateElement(selectedElement.id, {
+                              fontSize: Math.max(
+                                6,
+                                Number(e.target.value) || 10,
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {selectedElement.type === "rect" && (
+                      <div className="grid gap-1">
+                        <Label className="text-xs">
+                          {t("trips.designer.borderRadius")}
+                        </Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max="40"
+                          step="1"
+                          className="h-8 text-xs"
+                          value={selectedElement.borderRadius ?? 0}
+                          onChange={(e) =>
+                            updateElement(selectedElement.id, {
+                              borderRadius: Math.max(
+                                0,
+                                Number(e.target.value) || 0,
+                              ),
+                            })
+                          }
+                        />
+                      </div>
+                    )}
+
+                    {selectedElement.type === "divider" && (
+                      <>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.dividerStyle")}
+                          </Label>
+                          <Select
+                            value={
+                              selectedElement.dashed !== false
+                                ? "dashed"
+                                : "solid"
+                            }
+                            onValueChange={(v) =>
+                              updateElement(selectedElement.id, {
+                                dashed: v === "dashed",
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {t(
+                                  `trips.designer.borderStyles.${selectedElement.dashed !== false ? "dashed" : "solid"}`,
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="dashed">
+                                {t("trips.designer.borderStyles.dashed")}
+                              </SelectItem>
+                              <SelectItem value="solid">
+                                {t("trips.designer.borderStyles.solid")}
+                              </SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.dividerOrientation")}
+                          </Label>
+                          <Select
+                            value={selectedElement.orientation ?? "horizontal"}
+                            onValueChange={(v) =>
+                              updateElement(selectedElement.id, {
+                                orientation: v as "horizontal" | "vertical",
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {t(
+                                  `trips.designer.orientations.${selectedElement.orientation ?? "horizontal"}`,
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="horizontal">
+                                {t("trips.designer.orientations.horizontal")}
+                              </SelectItem>
+                              <SelectItem value="vertical">
+                                {t("trips.designer.orientations.vertical")}
+                              </SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
                       </>
                     )}
 
@@ -874,7 +1042,12 @@ export const TicketTemplateEditorDialog = ({
                             selectedElement.id,
                             selectedElement.type === "rect"
                               ? { backgroundColor: e.target.value }
-                              : { color: e.target.value },
+                              : selectedElement.type === "badges"
+                                ? {
+                                    color: e.target.value,
+                                    borderColor: e.target.value,
+                                  }
+                                : { color: e.target.value },
                           )
                         }
                       />
