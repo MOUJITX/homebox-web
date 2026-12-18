@@ -48,6 +48,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PresetSelect } from "@/components/ui/preset-select";
 import TicketCardRenderer from "./TicketCardRenderer";
 
 const TRAIN_MARKS = ["网", "惠", "学", "折", "孩", "现", "支", "微"] as const;
@@ -487,18 +488,18 @@ export const TripFormDialog = ({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.departurePlace")} *</Label>
-                <Input
-                  list="trip-places-list"
+                <PresetSelect
                   value={departurePlace}
-                  onChange={(e) => setDeparturePlace(e.target.value)}
-                  onBlur={() =>
-                    handlePlaceBlur(
-                      departurePlace,
-                      setDepartureCode,
-                      departureCode,
-                    )
-                  }
-                  required
+                  onChange={(nextVal) => {
+                    setDeparturePlace(nextVal);
+                    handlePlaceBlur(nextVal, setDepartureCode, departureCode);
+                  }}
+                  options={(suggestions?.places ?? []).map((p) => ({
+                    value: p.name,
+                    tag: p.code ?? undefined,
+                  }))}
+                  placeholder={t("trips.fields.departurePlace")}
+                  allowCreate
                 />
               </div>
               <div className="grid gap-1.5">
@@ -514,14 +515,18 @@ export const TripFormDialog = ({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.arrivalPlace")} *</Label>
-                <Input
-                  list="trip-places-list"
+                <PresetSelect
                   value={arrivalPlace}
-                  onChange={(e) => setArrivalPlace(e.target.value)}
-                  onBlur={() =>
-                    handlePlaceBlur(arrivalPlace, setArrivalCode, arrivalCode)
-                  }
-                  required
+                  onChange={(nextVal) => {
+                    setArrivalPlace(nextVal);
+                    handlePlaceBlur(nextVal, setArrivalCode, arrivalCode);
+                  }}
+                  options={(suggestions?.places ?? []).map((p) => ({
+                    value: p.name,
+                    tag: p.code ?? undefined,
+                  }))}
+                  placeholder={t("trips.fields.arrivalPlace")}
+                  allowCreate
                 />
               </div>
               <div className="grid gap-1.5">
@@ -535,12 +540,6 @@ export const TripFormDialog = ({
                 />
               </div>
             </div>
-
-            <datalist id="trip-places-list">
-              {suggestions?.places.map((p) => (
-                <option key={p.name} value={p.name} />
-              ))}
-            </datalist>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
@@ -573,51 +572,43 @@ export const TripFormDialog = ({
               </div>
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.carrierName")}</Label>
-                <Input
-                  list="trip-carriers-list"
+                <PresetSelect
                   value={carrierName}
-                  onChange={(e) => setCarrierName(e.target.value)}
+                  onChange={setCarrierName}
+                  options={suggestions?.carriers ?? []}
                   placeholder={tripType === "FLIGHT" ? "厦门航空" : "中国铁路"}
+                  allowCreate
                 />
-                <datalist id="trip-carriers-list">
-                  {suggestions?.carriers.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.seatClass")}</Label>
-                <Input
-                  list={
-                    tripType === "TRAIN" ? "trip-seat-classes-list" : undefined
-                  }
-                  value={seatClass}
-                  onChange={(e) => {
-                    const nextVal = e.target.value;
-                    setSeatClass(nextVal);
-                    if (
-                      tripType === "TRAIN" &&
-                      (extra.carNumber || extra.seatNo)
-                    ) {
-                      updateTrainSeatParts(
-                        String(extra.carNumber ?? ""),
-                        String(extra.seatNo ?? ""),
-                        String(extra.seatBed ?? ""),
-                        nextVal,
-                      );
-                    }
-                  }}
-                  placeholder={tripType === "FLIGHT" ? "经济舱" : "二等座"}
-                />
-                {tripType === "TRAIN" && (
-                  <datalist id="trip-seat-classes-list">
-                    {TRAIN_SEAT_CLASSES.map((sc) => (
-                      <option key={sc} value={sc} />
-                    ))}
-                  </datalist>
+                {tripType === "TRAIN" ? (
+                  <PresetSelect
+                    value={seatClass}
+                    onChange={(nextVal) => {
+                      setSeatClass(nextVal);
+                      if (extra.carNumber || extra.seatNo) {
+                        updateTrainSeatParts(
+                          String(extra.carNumber ?? ""),
+                          String(extra.seatNo ?? ""),
+                          String(extra.seatBed ?? ""),
+                          nextVal,
+                        );
+                      }
+                    }}
+                    options={TRAIN_SEAT_CLASSES}
+                    placeholder="二等座"
+                    allowCreate
+                  />
+                ) : (
+                  <Input
+                    value={seatClass}
+                    onChange={(e) => setSeatClass(e.target.value)}
+                    placeholder={tripType === "FLIGHT" ? "经济舱" : "二等座"}
+                  />
                 )}
               </div>
               <div className="grid gap-1.5">
@@ -643,36 +634,24 @@ export const TripFormDialog = ({
               <div className="grid grid-cols-3 gap-3 rounded-md border bg-muted/30 p-3">
                 <div className="grid gap-1.5">
                   <Label>{t("trips.fields.carNumber")}</Label>
-                  <Select
+                  <PresetSelect
                     value={String(extra.carNumber ?? "")}
-                    onValueChange={(v) =>
+                    onChange={(v) =>
                       updateTrainSeatParts(
-                        v ?? "",
+                        v,
                         String(extra.seatNo ?? ""),
                         String(extra.seatBed ?? ""),
                       )
                     }
-                  >
-                    <SelectTrigger>
-                      <SelectValue>
-                        {extra.carNumber
-                          ? String(extra.carNumber) === "无座" ||
-                            String(extra.carNumber) === "不对号入座"
-                            ? String(extra.carNumber)
-                            : `${String(extra.carNumber)}车`
-                          : t("trips.selectCarNumber")}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectPopup>
-                      {TRAIN_CAR_NUMBERS.map((car) => (
-                        <SelectItem key={car} value={car}>
-                          {car === "无座" || car === "不对号入座"
-                            ? car
-                            : `${car}车`}
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
+                    options={TRAIN_CAR_NUMBERS.map((car) => ({
+                      value: car,
+                      label:
+                        car === "无座" || car === "不对号入座"
+                          ? car
+                          : `${car}车`,
+                    }))}
+                    placeholder={t("trips.selectCarNumber")}
+                  />
                 </div>
                 <div className="grid gap-1.5">
                   <Label>{t("trips.fields.seatNo")}</Label>
@@ -695,30 +674,18 @@ export const TripFormDialog = ({
                 {isTrainSleeperClass(seatClass) && (
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.seatBed")}</Label>
-                    <Select
+                    <PresetSelect
                       value={String(extra.seatBed ?? "")}
-                      onValueChange={(v) =>
+                      onChange={(v) =>
                         updateTrainSeatParts(
                           String(extra.carNumber ?? ""),
                           String(extra.seatNo ?? ""),
-                          v ?? "",
+                          v,
                         )
                       }
-                    >
-                      <SelectTrigger>
-                        <SelectValue>
-                          {String(extra.seatBed ?? "") ||
-                            t("trips.selectSeatBed")}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectPopup>
-                        {TRAIN_SEAT_BEDS.map((bed) => (
-                          <SelectItem key={bed} value={bed}>
-                            {bed}
-                          </SelectItem>
-                        ))}
-                      </SelectPopup>
-                    </Select>
+                      options={TRAIN_SEAT_BEDS}
+                      placeholder={t("trips.selectSeatBed")}
+                    />
                   </div>
                 )}
               </div>
@@ -727,17 +694,18 @@ export const TripFormDialog = ({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.passengerName")}</Label>
-                <Input
-                  list="trip-passengers-list"
+                <PresetSelect
                   value={passengerName}
-                  onChange={(e) => setPassengerName(e.target.value)}
-                  onBlur={() => handlePassengerBlur(passengerName)}
+                  onChange={(nextVal) => {
+                    setPassengerName(nextVal);
+                    handlePassengerBlur(nextVal);
+                  }}
+                  options={(suggestions?.passengers ?? []).map((p) => ({
+                    value: p.name,
+                  }))}
+                  placeholder={t("trips.fields.passengerName")}
+                  allowCreate
                 />
-                <datalist id="trip-passengers-list">
-                  {suggestions?.passengers.map((p) => (
-                    <option key={p.name} value={p.name} />
-                  ))}
-                </datalist>
               </div>
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.passengerIdNo")}</Label>
@@ -764,19 +732,13 @@ export const TripFormDialog = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.checking")}</Label>
-                    <Input
-                      list="trip-checkings-list"
+                    <PresetSelect
                       value={String(extra.checking ?? "")}
-                      onChange={(e) =>
-                        setExtraField("checking", e.target.value)
-                      }
+                      onChange={(v) => setExtraField("checking", v)}
+                      options={suggestions?.checkings ?? []}
                       placeholder="A12"
+                      allowCreate
                     />
-                    <datalist id="trip-checkings-list">
-                      {suggestions?.checkings?.map((chk) => (
-                        <option key={chk} value={chk} />
-                      ))}
-                    </datalist>
                   </div>
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.ticketRedNumber")}</Label>
@@ -841,32 +803,23 @@ export const TripFormDialog = ({
                 <div className="grid grid-cols-2 gap-3">
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.cardInfo")}</Label>
-                    <Input
-                      list="trip-card-infos-list"
+                    <PresetSelect
                       value={String(extra.cardInfo ?? "")}
-                      onChange={(e) =>
-                        setExtraField("cardInfo", e.target.value)
-                      }
+                      onChange={(v) => setExtraField("cardInfo", v)}
+                      options={TRAIN_CARD_INFOS.filter(Boolean)}
                       placeholder="限乘当日当次车,"
+                      allowCreate
                     />
-                    <datalist id="trip-card-infos-list">
-                      {TRAIN_CARD_INFOS.filter(Boolean).map((info) => (
-                        <option key={info} value={info} />
-                      ))}
-                    </datalist>
                   </div>
                   <div className="grid gap-1.5">
                     <Label>{t("trips.fields.cardTip")}</Label>
-                    <Input
-                      list="trip-card-tips-list"
+                    <PresetSelect
                       value={String(extra.cardTip ?? "")}
-                      onChange={(e) => setExtraField("cardTip", e.target.value)}
+                      onChange={(v) => setExtraField("cardTip", v)}
+                      options={TRAIN_CARD_TIPS}
+                      placeholder={t("trips.fields.cardTip")}
+                      allowCreate
                     />
-                    <datalist id="trip-card-tips-list">
-                      {TRAIN_CARD_TIPS.map((tip) => (
-                        <option key={tip} value={tip} />
-                      ))}
-                    </datalist>
                   </div>
                 </div>
               </div>
