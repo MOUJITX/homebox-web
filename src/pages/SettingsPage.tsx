@@ -37,6 +37,7 @@ import NotificationConfigCard from "@/components/settings/NotificationConfigCard
 import ElasticsearchConfigCard from "@/components/settings/ElasticsearchConfigCard";
 import OidcConfigCard from "@/components/settings/OidcConfigCard";
 import VersionInfoCard from "@/components/settings/VersionInfoCard";
+import McpConfigCard from "@/components/settings/McpConfigCard";
 
 interface ConfigGroupCardProps {
   readonly group: string;
@@ -450,6 +451,7 @@ type SettingsTab =
   | "elasticsearch"
   | "douban"
   | "oidc"
+  | "mcp"
   | "version";
 
 const settingsTabs: { key: SettingsTab; label: string }[] = [
@@ -459,6 +461,7 @@ const settingsTabs: { key: SettingsTab; label: string }[] = [
   { key: "elasticsearch", label: "settings.tabs.elasticsearch" },
   { key: "douban", label: "settings.tabs.douban" },
   { key: "oidc", label: "settings.tabs.oidc" },
+  { key: "mcp", label: "settings.tabs.mcp" },
   { key: "version", label: "settings.tabs.version" },
 ];
 
@@ -499,7 +502,9 @@ const SettingsPage = () => {
   };
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div
+      className={activeTab === "mcp" ? "mx-auto max-w-4xl" : "mx-auto max-w-lg"}
+    >
       <div className="mb-6 flex overflow-x-auto border-b">
         {settingsTabs.map((tab) => (
           <button
@@ -581,6 +586,12 @@ const SettingsPage = () => {
       {activeTab === "oidc" && (
         <div className="grid gap-6">
           <OidcConfigCard />
+        </div>
+      )}
+
+      {activeTab === "mcp" && (
+        <div className="grid gap-6">
+          <McpConfigCard />
         </div>
       )}
 
