@@ -502,9 +502,7 @@ const SettingsPage = () => {
   };
 
   return (
-    <div
-      className={activeTab === "mcp" ? "mx-auto max-w-4xl" : "mx-auto max-w-lg"}
-    >
+    <div className="mx-auto max-w-4xl">
       <div className="mb-6 flex overflow-x-auto border-b">
         {settingsTabs.map((tab) => (
           <button
