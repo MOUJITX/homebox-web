@@ -132,7 +132,7 @@ const ConfigGroupCard = ({
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <form onSubmit={handleSave}>
+      <form onSubmit={handleSave} className="flex flex-col gap-4">
         <CardContent className="grid gap-4">
           {items.map((item) => (
             <div key={item.key} className="grid gap-2">
@@ -320,11 +320,11 @@ const AiConfigCard = () => {
           <CardTitle>{t("settings.ai.title")}</CardTitle>
           <CardDescription>{t("settings.ai.description")}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5">
-          <div className="grid gap-2">
+        <CardContent className="grid min-w-0 gap-5">
+          <div className="grid min-w-0 gap-2">
             <Label>{t("settings.ai.fields.model")}</Label>
-            <div className="flex gap-2">
-              <div className="flex-1">
+            <div className="flex min-w-0 gap-2">
+              <div className="min-w-0 flex-1">
                 <Select
                   value={activeModelId}
                   onValueChange={(val) => setActiveModelId(val as string)}
@@ -355,6 +355,7 @@ const AiConfigCard = () => {
                 type="button"
                 variant="outline"
                 size="icon"
+                className="shrink-0"
                 onClick={() => setDialogOpen(true)}
               >
                 <PlusIcon className="size-4" />
@@ -362,16 +363,16 @@ const AiConfigCard = () => {
             </div>
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <Label>{t("settings.ai.promptsTitle")}</Label>
-            <div className="divide-y rounded-lg border">
+            <div className="min-w-0 divide-y rounded-lg border">
               {AI_PROMPT_ITEMS.map((item) => {
                 const value = prompts[item.key] ?? "";
                 const customized = value.trim().length > 0;
                 return (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between gap-4 px-3.5 py-3"
+                    className="flex min-w-0 items-center justify-between gap-4 px-3.5 py-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -397,6 +398,7 @@ const AiConfigCard = () => {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="shrink-0"
                       onClick={() => setEditingPrompt(item)}
                     >
                       <PencilIcon className="mr-1.5 size-3.5" />
@@ -503,12 +505,12 @@ const SettingsPage = () => {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-6 flex overflow-x-auto border-b">
+      <div className="mb-6 flex overflow-x-auto overflow-y-hidden border-b">
         {settingsTabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
               activeTab === tab.key
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"

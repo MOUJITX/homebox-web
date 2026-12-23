@@ -142,7 +142,7 @@ const OidcConfigCard = () => {
         <CardTitle>{t("settings.oidc.title")}</CardTitle>
         <CardDescription>{t("settings.oidc.description")}</CardDescription>
       </CardHeader>
-      <form onSubmit={handleSave}>
+      <form onSubmit={handleSave} className="flex flex-col gap-4">
         <CardContent className="grid gap-4">
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -151,7 +151,9 @@ const OidcConfigCard = () => {
                   id="oidc-enabled"
                   checked={values["oidc.enabled"] === "true"}
                   onCheckedChange={(checked) =>
-                    setValue("oidc.enabled")(checked === true ? "true" : "false")
+                    setValue("oidc.enabled")(
+                      checked === true ? "true" : "false",
+                    )
                   }
                 />
                 <Label htmlFor="oidc-enabled" className="cursor-pointer">

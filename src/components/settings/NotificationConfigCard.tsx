@@ -105,7 +105,7 @@ const NotificationConfigCard = () => {
           {t("settings.notification.description")}
         </CardDescription>
       </CardHeader>
-      <form onSubmit={handleSave}>
+      <form onSubmit={handleSave} className="flex flex-col gap-4">
         <CardContent className="grid gap-4">
           {/* Webhook Enabled */}
           <div className="flex items-center gap-3">
