@@ -94,3 +94,41 @@ export const getMcpAuditLogs = (params: {
   page?: number;
   size?: number;
 }) => axios.get<PageResult<McpAuditLogItem>>("/mcp/audit-logs", { params });
+
+export interface OAuthClientInfo {
+  clientId: string;
+  clientName: string;
+  redirectUri: string;
+}
+
+export interface OAuthTokenItem {
+  id: number;
+  clientId: string;
+  clientName: string;
+  username: string | null;
+  scopes: string[];
+  revoked: boolean;
+  expired: boolean;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export const getOAuthClientInfo = (clientId: string, redirectUri: string) =>
+  axios.get<OAuthClientInfo>("/mcp/oauth/client-info", {
+    params: { client_id: clientId, redirect_uri: redirectUri },
+  });
+
+export const approveOAuthAuthorization = (payload: {
+  clientId: string;
+  redirectUri: string;
+  codeChallenge: string;
+  codeChallengeMethod: string;
+  state?: string;
+  scopes: string[];
+}) => axios.post<{ redirectUrl: string }>("/mcp/oauth/approve", payload);
+
+export const getOAuthTokens = () =>
+  axios.get<OAuthTokenItem[]>("/mcp/oauth/tokens");
+
+export const revokeOAuthToken = (id: number) =>
+  axios.delete(`/mcp/oauth/tokens/${id}`);

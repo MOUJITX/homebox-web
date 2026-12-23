@@ -24,6 +24,7 @@ import MedicalRecordsPage from "@/pages/MedicalRecordsPage";
 import ArchivesPage from "@/pages/ArchivesPage";
 import BooksPage from "@/pages/BooksPage";
 import TripsPage from "@/pages/TripsPage";
+import OAuthConsentPage from "@/pages/OAuthConsentPage";
 
 const App = () => (
   <AuthProvider>
@@ -32,6 +33,7 @@ const App = () => (
       <Route path="/change-password" element={<ChangePasswordPage />} />
       <Route path="/oidc/callback" element={<OidcCallbackPage />} />
       <Route element={<ProtectedRoute />}>
+        <Route path="/oauth/consent" element={<OAuthConsentPage />} />
         <Route element={<AppShell />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/expiration" element={<ExpirationPage />} />

@@ -975,7 +975,18 @@
       "colStatus": "Status",
       "requestSummary": "Request Summary",
       "beforeSnapshot": "Before Snapshot",
-      "afterSnapshot": "After Snapshot"
+      "afterSnapshot": "After Snapshot",
+      "oauthAppsTitle": "Authorized OAuth Applications",
+      "oauthAppsDescription": "Cloud AI clients connected via OAuth 2.1 + PKCE (e.g., ChatGPT / Claude official apps).",
+      "noOAuthApps": "No authorized OAuth applications",
+      "oauthRevokeSuccess": "OAuth authorization revoked",
+      "oauthConsentTitle": "Authorize External AI Access",
+      "oauthConsentDescription": "{{clientName}} is requesting MCP access to your HomeBox data. Review and choose the scopes to grant.",
+      "oauthConsentLoading": "Validating authorization request...",
+      "oauthClient": "Client",
+      "oauthApprove": "Approve",
+      "oauthDeny": "Deny",
+      "oauthInvalidParams": "Invalid OAuth authorization request parameters"
     },
     "version": {
       "title": "Version Information",

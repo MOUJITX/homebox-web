@@ -19,11 +19,14 @@ import {
   getApiKeys,
   getMcpAuditLogs,
   getMcpScopes,
+  getOAuthTokens,
   revokeApiKey,
+  revokeOAuthToken,
   updateApiKey,
   type ApiKeyItem,
   type McpAuditLogItem,
   type McpScopeItem,
+  type OAuthTokenItem,
 } from "@/api/mcp";
 import { getErrorMessage } from "@/lib/error";
 import { Badge } from "@/components/ui/badge";
@@ -80,8 +83,9 @@ const formatJson = (raw: string | null | undefined) => {
 const McpConfigCard = () => {
   const { t } = useTranslation();
 
-  // API Keys state
+  // API Keys & OAuth state
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
+  const [oauthTokens, setOauthTokens] = useState<OAuthTokenItem[]>([]);
   const [scopes, setScopes] = useState<McpScopeItem[]>([]);
   const [loadingKeys, setLoadingKeys] = useState(true);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
@@ -113,18 +117,30 @@ const McpConfigCard = () => {
   const fetchKeysAndScopes = useCallback(async () => {
     setLoadingKeys(true);
     try {
-      const [keysRes, scopesRes] = await Promise.all([
+      const [keysRes, scopesRes, oauthRes] = await Promise.all([
         getApiKeys(),
         getMcpScopes(),
+        getOAuthTokens(),
       ]);
       setKeys(keysRes.data);
       setScopes(scopesRes.data);
+      setOauthTokens(oauthRes.data);
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
     } finally {
       setLoadingKeys(false);
     }
   }, [t]);
+
+  const handleRevokeOAuth = async (id: number) => {
+    try {
+      await revokeOAuthToken(id);
+      toast.success(t("settings.mcp.oauthRevokeSuccess"));
+      await fetchKeysAndScopes();
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    }
+  };
 
   const fetchAuditLogs = useCallback(async () => {
     setLogsLoading(true);
@@ -407,6 +423,87 @@ const McpConfigCard = () => {
                       <Trash2Icon className="size-3.5 text-destructive" />
                     </Button>
                   </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Authorized OAuth Applications Card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("settings.mcp.oauthAppsTitle")}</CardTitle>
+          <CardDescription>
+            {t("settings.mcp.oauthAppsDescription")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {loadingKeys ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {t("common.loading")}
+            </p>
+          ) : oauthTokens.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">
+              {t("settings.mcp.noOAuthApps")}
+            </p>
+          ) : (
+            <div className="grid gap-3">
+              {oauthTokens.map((tok) => (
+                <div
+                  key={tok.id}
+                  className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between"
+                >
+                  <div className="grid gap-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-sm">
+                        {tok.clientName}
+                      </span>
+                      {tok.revoked ? (
+                        <Badge variant="destructive">
+                          {t("settings.mcp.statusRevoked")}
+                        </Badge>
+                      ) : tok.expired ? (
+                        <Badge variant="secondary">
+                          {t("settings.mcp.statusExpired")}
+                        </Badge>
+                      ) : (
+                        <Badge variant="default">
+                          {t("settings.mcp.statusActive")}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {tok.scopes.map((sc) => (
+                        <Badge
+                          key={sc}
+                          variant={
+                            sc.startsWith("medical:")
+                              ? "destructive"
+                              : "outline"
+                          }
+                          className="text-[11px]"
+                        >
+                          {sc}
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {t("settings.mcp.lastUsed")}:{" "}
+                      {formatDateTime(tok.lastUsedAt)}
+                    </div>
+                  </div>
+                  {!tok.revoked && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleRevokeOAuth(tok.id)}
+                    >
+                      <BanIcon className="size-3.5" />
+                      {t("settings.mcp.revoke")}
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>

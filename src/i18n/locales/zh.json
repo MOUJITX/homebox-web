@@ -1148,7 +1148,18 @@
       "colStatus": "状态",
       "requestSummary": "请求摘要",
       "beforeSnapshot": "变更/删除前快照",
-      "afterSnapshot": "变更后快照"
+      "afterSnapshot": "变更后快照",
+      "oauthAppsTitle": "已授权的 OAuth 应用",
+      "oauthAppsDescription": "通过 OAuth 2.1 + PKCE 连接的云端 AI 客户端（如 ChatGPT / Claude 官方客户端）。",
+      "noOAuthApps": "暂无已授权的 OAuth 应用",
+      "oauthRevokeSuccess": "已吊销 OAuth 应用授权",
+      "oauthConsentTitle": "授权外部 AI 访问 HomeBox",
+      "oauthConsentDescription": "{{clientName}} 正在请求通过 MCP 访问您的 HomeBox 数据，请核对并勾选允许授予的权限范围。",
+      "oauthConsentLoading": "正在验证授权请求...",
+      "oauthClient": "请求应用",
+      "oauthApprove": "同意授权",
+      "oauthDeny": "拒绝",
+      "oauthInvalidParams": "无效的 OAuth 授权请求参数"
     },
     "version": {
       "title": "版本信息",
