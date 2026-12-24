@@ -24,36 +24,42 @@ jobs:
       - name: Build
         run: yarn build
 
+      - name: Extract tag version
+        id: version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
       - name: Package build
         run: |
-          tar -czf ${{ github.event.repository.name }}.tar.gz ./dist
-          ls -lh ${{ github.event.repository.name }}.tar.gz
+          FILE_NAME="homebox-client-${{ steps.version.outputs.VERSION }}.tar.gz"
+          tar -czf "${FILE_NAME}" ./dist
+          ls -lh "${FILE_NAME}"
 
-      - name: Create Release
-        id: create_release
-        uses: git_actions/action-gh-release@v1
-        with:
-          tag_name: ${{ github.ref_name }}
-          release_name: Release ${{ github.ref }}
-          body: |
-            Release for commit ${{ github.sha }}
-            - Version: ${{ github.ref }}
-            - Commit: ${{ github.sha }}
-          draft: false
-          prerelease: false
-          files: |
-            ${{ github.event.repository.name }}.tar.gz
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Get release asset info
-        id: asset_info
+      - name: Publish to Gitea Packages
+        id: publish_package
         run: |
-          ASSET_URL="${{ steps.create_release.outputs.upload_url }}"
-          ASSET_NAME="${{ github.event.repository.name }}.tar.gz"
-          echo "asset_name=${ASSET_NAME}" >> $GITHUB_OUTPUT
+          REPO_OWNER="${{ github.repository_owner }}"
+          REPO_NAME="${{ github.event.repository.name }}"
+          PACKAGE_NAME="homebox-client"
+          PACKAGE_VERSION="${{ steps.version.outputs.VERSION }}"
+          FILE_NAME="homebox-client-${PACKAGE_VERSION}.tar.gz"
 
-      - name: Push release info to Docker repo
+          echo "Uploading ${FILE_NAME} to Gitea Packages (${PACKAGE_NAME}@${PACKAGE_VERSION})..."
+          curl -fsSL \
+            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            --upload-file "${FILE_NAME}" \
+            "${{ github.server_url }}/api/packages/${REPO_OWNER}/generic/${PACKAGE_NAME}/${PACKAGE_VERSION}/${FILE_NAME}"
+
+          # Link package to repository (best-effort)
+          curl -sS -X POST \
+            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            "${{ github.server_url }}/api/v1/packages/${REPO_OWNER}/generic/${PACKAGE_NAME}/-/link/${REPO_NAME}" || true
+
+          echo "owner=${REPO_OWNER}" >> $GITHUB_OUTPUT
+          echo "package_name=${PACKAGE_NAME}" >> $GITHUB_OUTPUT
+          echo "package_version=${PACKAGE_VERSION}" >> $GITHUB_OUTPUT
+          echo "file_name=${FILE_NAME}" >> $GITHUB_OUTPUT
+
+      - name: Push package info to Docker repo
         run: |
           TARGET_DIR=/tmp/deploy-target
           SERVER_HOST=$(echo "${{ github.server_url }}" | sed 's|^https\?://||')
@@ -65,43 +71,31 @@ jobs:
             git -C "$TARGET_DIR" checkout --orphan main
           }
 
-          # Update or create releases.json
-          REPO_NAME="${{ github.event.repository.name }}"
-          REPO_OWNER="moujitx"
+          REPO_OWNER="${{ steps.publish_package.outputs.owner }}"
+          PACKAGE_NAME="${{ steps.publish_package.outputs.package_name }}"
+          PACKAGE_VERSION="${{ steps.publish_package.outputs.package_version }}"
+          FILE_NAME="${{ steps.publish_package.outputs.file_name }}"
           TAG_NAME="${{ github.ref_name }}"
-          ASSET_NAME="${{ github.event.repository.name }}.tar.gz"
           UPDATED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
-          if [ -f "$TARGET_DIR/releases.json" ]; then
-            # Use jq or node to update JSON
-            node -e "
-              const fs = require('fs');
-              let data = {};
+          node -e "
+            const fs = require('fs');
+            let data = {};
+            if (fs.existsSync('$TARGET_DIR/releases.json')) {
               try { data = JSON.parse(fs.readFileSync('$TARGET_DIR/releases.json', 'utf8')); } catch(e) {}
-              data.client = {
-                repo: '${REPO_OWNER}/${REPO_NAME}',
-                tag: '${TAG_NAME}',
-                assetName: '${ASSET_NAME}',
-                updatedAt: '${UPDATED_AT}'
-              };
-              fs.writeFileSync('$TARGET_DIR/releases.json', JSON.stringify(data, null, 2) + '\n');
-            "
-          else
-            node -e "
-              const fs = require('fs');
-              const data = {
-                client: {
-                  repo: '${REPO_OWNER}/${REPO_NAME}',
-                  tag: '${TAG_NAME}',
-                  assetName: '${ASSET_NAME}',
-                  updatedAt: '${UPDATED_AT}'
-                }
-              };
-              fs.writeFileSync('$TARGET_DIR/releases.json', JSON.stringify(data, null, 2) + '\n');
-            "
-          fi
+            }
+            data.client = {
+              owner: '${REPO_OWNER}',
+              packageName: '${PACKAGE_NAME}',
+              version: '${PACKAGE_VERSION}',
+              fileName: '${FILE_NAME}',
+              tag: '${TAG_NAME}',
+              updatedAt: '${UPDATED_AT}'
+            };
+            fs.writeFileSync('$TARGET_DIR/releases.json', JSON.stringify(data, null, 2) + '\n');
+          "
 
           git -C "$TARGET_DIR" add releases.json
           git -C "$TARGET_DIR" -c user.name=moujitx -c user.email=moujitx_chn@qq.com \
-            commit -m "chore: update client release info to ${{ github.ref_name }}" --allow-empty
+            commit -m "chore: update client package info to ${{ github.ref_name }}" --allow-empty
           git -C "$TARGET_DIR" push "$GIT_REPO" main
