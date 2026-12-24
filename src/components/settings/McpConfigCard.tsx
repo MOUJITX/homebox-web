@@ -8,6 +8,7 @@ import {
   EyeIcon,
   KeyRoundIcon,
   PencilIcon,
+  PlayIcon,
   PlusIcon,
   RefreshCwIcon,
   RotateCwIcon,
@@ -17,6 +18,7 @@ import {
 import {
   createApiKey,
   deleteApiKey,
+  enableApiKey,
   getApiKeys,
   getMcpAuditLogs,
   getMcpScopes,
@@ -255,6 +257,16 @@ const McpConfigCard = () => {
     }
   };
 
+  const handleEnable = async (item: ApiKeyItem) => {
+    try {
+      await enableApiKey(item.id);
+      toast.success(t("settings.mcp.enableSuccess"));
+      await fetchKeysAndScopes();
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    }
+  };
+
   const handleRenew = async (item: ApiKeyItem) => {
     try {
       const { data } = await renewApiKey(item.id);
@@ -452,27 +464,35 @@ const McpConfigCard = () => {
                         </div>
                       </PopoverPopup>
                     </Popover>
-                    {!item.revoked && (
-                      <>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEditDialog(item)}
-                          title={t("common.edit")}
-                        >
-                          <PencilIcon className="size-3.5" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => void handleRevoke(item)}
-                          title={t("settings.mcp.revoke")}
-                        >
-                          <BanIcon className="size-3.5" />
-                        </Button>
-                      </>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditDialog(item)}
+                      title={t("common.edit")}
+                    >
+                      <PencilIcon className="size-3.5" />
+                    </Button>
+                    {item.revoked ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleEnable(item)}
+                        title={t("settings.mcp.enable")}
+                      >
+                        <PlayIcon className="size-3.5" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleRevoke(item)}
+                        title={t("settings.mcp.revoke")}
+                      >
+                        <BanIcon className="size-3.5" />
+                      </Button>
                     )}
                     <Button
                       type="button"

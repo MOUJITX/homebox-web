@@ -83,6 +83,9 @@ export const updateApiKey = (id: number, payload: UpdateApiKeyPayload) =>
 export const revokeApiKey = (id: number) =>
   axios.post<ApiKeyItem>(`/api-keys/${id}/revoke`);
 
+export const enableApiKey = (id: number) =>
+  axios.post<ApiKeyItem>(`/api-keys/${id}/enable`);
+
 export const renewApiKey = (id: number) =>
   axios.post<CreateApiKeyResult>(`/api-keys/${id}/renew`);
 
