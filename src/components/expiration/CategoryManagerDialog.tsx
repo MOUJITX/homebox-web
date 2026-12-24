@@ -54,8 +54,8 @@ const CategoryManagerDialog = ({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchCategories = useCallback(async () => {
-    setLoading(true);
+  const fetchCategories = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data } = await getGoodCategories();
       setCategories(data.content);
@@ -115,7 +115,7 @@ const CategoryManagerDialog = ({
         });
       }
       resetForm();
-      void fetchCategories();
+      void fetchCategories(true);
       onChanged();
     } catch (err) {
       setError(getErrorMessage(err) ?? t("goods.categories.errors.saveFailed"));
@@ -127,7 +127,7 @@ const CategoryManagerDialog = ({
   const handleDelete = async (category: GoodCategory) => {
     try {
       await deleteGoodCategory(category.id);
-      void fetchCategories();
+      void fetchCategories(true);
       onChanged();
     } catch (err) {
       setError(

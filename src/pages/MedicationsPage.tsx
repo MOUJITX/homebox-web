@@ -42,7 +42,6 @@ const MedicationsPage = () => {
   const [deleting, setDeleting] = useState<MedicationReminder | null>(null);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
     try {
       const enabledParam = filter === "all" ? undefined : filter === "enabled";
       const { data } = await getMedications(page, pageSize, enabledParam);

@@ -52,8 +52,8 @@ const BrandManagerDialog = ({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchBrands = useCallback(async () => {
-    setLoading(true);
+  const fetchBrands = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const { data } = await getGoodBrands();
       setBrands(data.content);
@@ -113,7 +113,7 @@ const BrandManagerDialog = ({
         });
       }
       resetForm();
-      void fetchBrands();
+      void fetchBrands(true);
       onChanged();
     } catch (err) {
       setError(getErrorMessage(err) ?? t("goods.brands.errors.saveFailed"));
@@ -125,7 +125,7 @@ const BrandManagerDialog = ({
   const handleDelete = async (brand: GoodBrand) => {
     try {
       await deleteGoodBrand(brand.id);
-      void fetchBrands();
+      void fetchBrands(true);
       onChanged();
     } catch (err) {
       setError(getErrorMessage(err) ?? t("goods.brands.errors.deleteFailed"));

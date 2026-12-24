@@ -43,7 +43,6 @@ const RolesPage = () => {
   const [deletingRole, setDeletingRole] = useState<Role | null>(null);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
     try {
       const { data } = await getRoles();
       setRoles(data);

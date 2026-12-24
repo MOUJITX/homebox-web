@@ -51,7 +51,6 @@ const MembersPage = () => {
   const [deletingMember, setDeletingMember] = useState<Member | null>(null);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
     try {
       const [membersRes, rolesRes] = await Promise.all([
         getMembers(),

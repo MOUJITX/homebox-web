@@ -104,19 +104,22 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
   const [editingGood, setEditingGood] = useState<Good | null>(null);
   const [deletingGood, setDeletingGood] = useState<Good | null>(null);
 
-  const fetchDetail = useCallback(async () => {
-    if (goodId == null) return;
-    setLoading(true);
-    setError(false);
-    try {
-      const { data } = await getGoodById(goodId);
-      setDetail(data);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [goodId]);
+  const fetchDetail = useCallback(
+    async (silent = false) => {
+      if (goodId == null) return;
+      if (!silent) setLoading(true);
+      setError(false);
+      try {
+        const { data } = await getGoodById(goodId);
+        setDetail(data);
+      } catch {
+        if (!silent) setError(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [goodId],
+  );
 
   const fetchRefData = useCallback(async () => {
     const [catRes, brandRes] = await Promise.all([
@@ -137,7 +140,7 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
   }, [open, fetchDetail, fetchRefData]);
 
   const handleItemChanged = () => {
-    void fetchDetail();
+    void fetchDetail(true);
   };
 
   const handleToggleInUse = async (item: GoodItem) => {
@@ -146,7 +149,7 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
   };
 
   const handleGoodSaved = () => {
-    void fetchDetail();
+    void fetchDetail(true);
   };
 
   const handleGoodDeleted = () => {
@@ -328,7 +331,7 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
               pictures={detail.pictures ?? []}
               onSync={async (fileIds) => {
                 await syncGoodPictures(detail.id, fileIds);
-                void fetchDetail();
+                void fetchDetail(true);
               }}
             />
 
@@ -344,7 +347,7 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
               }))}
               onSync={async (fileIds) => {
                 await syncGoodAttachments(detail.id, fileIds);
-                void fetchDetail();
+                void fetchDetail(true);
               }}
             />
 

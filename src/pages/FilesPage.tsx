@@ -119,7 +119,6 @@ const FilesPage = () => {
 
   const fetchFiles = useCallback(
     async (p: number) => {
-      setLoading(true);
       try {
         const { data } = await getFiles(p, pageSize, {
           search: debouncedSearch || undefined,

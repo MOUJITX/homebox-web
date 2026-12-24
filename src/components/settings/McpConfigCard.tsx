@@ -118,6 +118,7 @@ const McpConfigCard = () => {
     [],
   );
   const [logsLoading, setLogsLoading] = useState(true);
+  const [logsRefreshing, setLogsRefreshing] = useState(false);
   const [logPage, setLogPage] = useState(0);
   const [logTotalPages, setLogTotalPages] = useState(0);
   const [logApiKeyId, setLogApiKeyId] = useState("ALL");
@@ -129,7 +130,6 @@ const McpConfigCard = () => {
   const mcpEndpoint = `${window.location.origin}/mcp`;
 
   const fetchKeysAndScopes = useCallback(async () => {
-    setLoadingKeys(true);
     try {
       const [keysRes, scopesRes, oauthRes, keyOptionsRes] = await Promise.all([
         getApiKeys(),
@@ -159,7 +159,7 @@ const McpConfigCard = () => {
   };
 
   const fetchAuditLogs = useCallback(async () => {
-    setLogsLoading(true);
+    setLogsRefreshing(true);
     try {
       const { data } = await getMcpAuditLogs({
         apiKeyId: logApiKeyId === "ALL" ? undefined : Number(logApiKeyId),
@@ -175,6 +175,7 @@ const McpConfigCard = () => {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
     } finally {
       setLogsLoading(false);
+      setLogsRefreshing(false);
     }
   }, [logAction, logApiKeyId, logModule, logPage, logStatus, t]);
 
@@ -681,9 +682,12 @@ const McpConfigCard = () => {
             type="button"
             variant="outline"
             size="sm"
+            disabled={logsRefreshing}
             onClick={() => void fetchAuditLogs()}
           >
-            <RefreshCwIcon className="size-3.5" />
+            <RefreshCwIcon
+              className={`size-3.5 ${logsRefreshing ? "animate-spin" : ""}`}
+            />
             {t("settings.mcp.refresh")}
           </Button>
         </CardHeader>

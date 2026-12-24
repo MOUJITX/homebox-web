@@ -24,7 +24,6 @@ const NotificationsPage = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchNotifications = useCallback(async () => {
-    setLoading(true);
     try {
       const isRead = filter === "unread" ? false : undefined;
       const { data } = await getNotifications(page, pageSize, isRead);

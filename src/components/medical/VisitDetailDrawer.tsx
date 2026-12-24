@@ -127,38 +127,41 @@ const VisitDetailDrawer = ({
   const [viewingInvoiceId, setViewingInvoiceId] = useState<number | null>(null);
   const [invoiceDrawerOpen, setInvoiceDrawerOpen] = useState(false);
 
-  const fetchDetail = useCallback(async () => {
-    if (!visitId) return;
-    setLoading(true);
-    setError(false);
-    try {
-      const [
-        { data: r },
-        { data: exams },
-        { data: tests },
-        { data: prescs },
-        { data: atts },
-        { data: invs },
-      ] = await Promise.all([
-        getVisitRecordById(visitId),
-        getExaminations(visitId, 0, 50),
-        getLabTests(visitId, 0, 50),
-        getPrescriptions(visitId, 0, 50),
-        getVisitAttachments(visitId),
-        getVisitInvoices(visitId),
-      ]);
-      setRecord(r);
-      setExaminations(exams.content);
-      setLabTests(tests.content);
-      setPrescriptions(prescs.content);
-      setAttachments(atts);
-      setVisitInvoices(invs);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [visitId]);
+  const fetchDetail = useCallback(
+    async (silent = false) => {
+      if (!visitId) return;
+      if (!silent) setLoading(true);
+      setError(false);
+      try {
+        const [
+          { data: r },
+          { data: exams },
+          { data: tests },
+          { data: prescs },
+          { data: atts },
+          { data: invs },
+        ] = await Promise.all([
+          getVisitRecordById(visitId),
+          getExaminations(visitId, 0, 50),
+          getLabTests(visitId, 0, 50),
+          getPrescriptions(visitId, 0, 50),
+          getVisitAttachments(visitId),
+          getVisitInvoices(visitId),
+        ]);
+        setRecord(r);
+        setExaminations(exams.content);
+        setLabTests(tests.content);
+        setPrescriptions(prescs.content);
+        setAttachments(atts);
+        setVisitInvoices(invs);
+      } catch {
+        setError(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [visitId],
+  );
 
   useEffect(() => {
     if (open && visitId) void fetchDetail();
@@ -872,7 +875,7 @@ const VisitDetailDrawer = ({
               setInvoiceDrawerOpen(false);
               setViewingInvoiceId(null);
             }}
-            onInvoiceChanged={() => void fetchDetail()}
+            onInvoiceChanged={() => void fetchDetail(true)}
           />
         </SheetContent>
       </Sheet>

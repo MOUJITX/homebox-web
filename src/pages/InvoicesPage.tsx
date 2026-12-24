@@ -113,7 +113,6 @@ const InvoicesPage = () => {
   }, []);
 
   const fetchInvoices = useCallback(async () => {
-    setLoading(true);
     try {
       const { data } = await getInvoices({
         search: debouncedSearch || undefined,

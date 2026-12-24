@@ -133,7 +133,6 @@ const ExpirationPage = () => {
   }, []);
 
   const fetchGoods = useCallback(async () => {
-    setLoading(true);
     try {
       const { data } = await getGoods({
         search: debouncedSearch || undefined,

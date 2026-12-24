@@ -76,7 +76,6 @@ const MedicalRecordsPage = () => {
   const [institutionManagerOpen, setInstitutionManagerOpen] = useState(false);
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
     try {
       const params: Record<string, unknown> = { page, size: pageSize };
       if (visitTypeFilter) params.visitType = visitTypeFilter;
