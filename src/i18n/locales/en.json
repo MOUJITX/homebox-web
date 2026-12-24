@@ -872,6 +872,11 @@
         "archivesCrontab": "0 0 8 * * ?"
       },
       "templateHint": "Placeholders: {{type}}, {{title}}, {{content}}, {{createdAt}}, {{appName}}",
+      "schedulesTitle": "Check Schedules",
+      "scheduleDialogDescription": "Configure the check schedule or reminder threshold for this module. Changes take effect immediately.",
+      "scheduleDefault": "Default",
+      "scheduleCustomized": "Custom",
+      "resetDefaultSchedule": "Reset to Default",
       "testWebhook": "Test Webhook",
       "testSuccess": "Webhook test request sent",
       "testFailed": "Webhook test failed: {{message}}"

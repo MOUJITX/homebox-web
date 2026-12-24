@@ -1045,6 +1045,11 @@
         "archivesCrontab": "0 0 8 * * ?"
       },
       "templateHint": "可用占位符：{{type}}、{{title}}、{{content}}、{{createdAt}}、{{appName}}",
+      "schedulesTitle": "检查计划配置",
+      "scheduleDialogDescription": "修改当前模块的定时检查计划或临期阈值，保存后立即生效。",
+      "scheduleDefault": "默认",
+      "scheduleCustomized": "自定义",
+      "resetDefaultSchedule": "恢复默认",
       "testWebhook": "测试 Webhook",
       "testSuccess": "Webhook 测试请求已发送",
       "testFailed": "Webhook 测试失败：{{message}}"
