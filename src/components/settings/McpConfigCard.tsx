@@ -20,6 +20,7 @@ import {
   deleteApiKey,
   enableApiKey,
   getApiKeys,
+  getMcpAuditLogKeyOptions,
   getMcpAuditLogs,
   getMcpScopes,
   getOAuthTokens,
@@ -29,6 +30,7 @@ import {
   updateApiKey,
   type ApiKeyItem,
   type McpAuditLogItem,
+  type McpAuditLogKeyOption,
   type McpScopeItem,
   type OAuthTokenItem,
 } from "@/api/mcp";
@@ -112,6 +114,9 @@ const McpConfigCard = () => {
 
   // Audit logs state
   const [logs, setLogs] = useState<McpAuditLogItem[]>([]);
+  const [logKeyOptions, setLogKeyOptions] = useState<McpAuditLogKeyOption[]>(
+    [],
+  );
   const [logsLoading, setLogsLoading] = useState(true);
   const [logPage, setLogPage] = useState(0);
   const [logTotalPages, setLogTotalPages] = useState(0);
@@ -126,14 +131,16 @@ const McpConfigCard = () => {
   const fetchKeysAndScopes = useCallback(async () => {
     setLoadingKeys(true);
     try {
-      const [keysRes, scopesRes, oauthRes] = await Promise.all([
+      const [keysRes, scopesRes, oauthRes, keyOptionsRes] = await Promise.all([
         getApiKeys(),
         getMcpScopes(),
         getOAuthTokens(),
+        getMcpAuditLogKeyOptions(),
       ]);
       setKeys(keysRes.data);
       setScopes(scopesRes.data);
       setOauthTokens(oauthRes.data);
+      setLogKeyOptions(keyOptionsRes.data);
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
     } finally {
@@ -689,19 +696,33 @@ const McpConfigCard = () => {
                 setLogPage(0);
               }}
             >
-              <SelectTrigger className="w-40">
+              <SelectTrigger className="w-44">
                 <SelectValue>
-                  {logApiKeyId === "ALL"
-                    ? t("settings.mcp.allKeys")
-                    : (keys.find((k) => String(k.id) === logApiKeyId)?.name ??
-                      logApiKeyId)}
+                  {(() => {
+                    if (logApiKeyId === "ALL") {
+                      return t("settings.mcp.allKeys");
+                    }
+                    const matched = logKeyOptions.find(
+                      (k) => String(k.apiKeyId) === logApiKeyId,
+                    );
+                    if (!matched) return logApiKeyId;
+                    return matched.deleted
+                      ? `${matched.name} (${t("settings.mcp.keyDeleted")})`
+                      : matched.name;
+                  })()}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup>
                 <SelectItem value="ALL">{t("settings.mcp.allKeys")}</SelectItem>
-                {keys.map((k) => (
-                  <SelectItem key={k.id} value={String(k.id)}>
-                    {k.name}
+                {logKeyOptions.map((k) => (
+                  <SelectItem key={k.apiKeyId} value={String(k.apiKeyId)}>
+                    {k.deleted ? (
+                      <span className="text-muted-foreground">
+                        {k.name} ({t("settings.mcp.keyDeleted")})
+                      </span>
+                    ) : (
+                      k.name
+                    )}
                   </SelectItem>
                 ))}
               </SelectPopup>

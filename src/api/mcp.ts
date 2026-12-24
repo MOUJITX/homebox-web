@@ -91,6 +91,15 @@ export const renewApiKey = (id: number) =>
 
 export const deleteApiKey = (id: number) => axios.delete(`/api-keys/${id}`);
 
+export interface McpAuditLogKeyOption {
+  apiKeyId: number;
+  name: string;
+  deleted: boolean;
+}
+
+export const getMcpAuditLogKeyOptions = () =>
+  axios.get<McpAuditLogKeyOption[]>("/mcp/audit-logs/key-options");
+
 export const getMcpAuditLogs = (params: {
   module?: string;
   action?: string;
