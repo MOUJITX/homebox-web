@@ -10,6 +10,7 @@ import {
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
+  RotateCwIcon,
   ShieldAlertIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import {
   getMcpAuditLogs,
   getMcpScopes,
   getOAuthTokens,
+  renewApiKey,
   revokeApiKey,
   revokeOAuthToken,
   updateApiKey,
@@ -50,6 +52,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverPopup,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectItem,
@@ -101,6 +108,7 @@ const McpConfigCard = () => {
   // Newly created plaintext key modal
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [renewConfirmId, setRenewConfirmId] = useState<number | null>(null);
 
   // Audit logs state
   const [logs, setLogs] = useState<McpAuditLogItem[]>([]);
@@ -243,6 +251,19 @@ const McpConfigCard = () => {
     try {
       await revokeApiKey(item.id);
       toast.success(t("settings.mcp.revokeSuccess"));
+      await fetchKeysAndScopes();
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    }
+  };
+
+  const handleRenew = async (item: ApiKeyItem) => {
+    try {
+      const { data } = await renewApiKey(item.id);
+      setRenewConfirmId(null);
+      toast.success(t("settings.mcp.renewSuccess"));
+      setRevealedKey(data.plainTextKey);
+      setCopiedKey(false);
       await fetchKeysAndScopes();
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
@@ -392,6 +413,47 @@ const McpConfigCard = () => {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
+                    <Popover
+                      open={renewConfirmId === item.id}
+                      onOpenChange={(open) =>
+                        setRenewConfirmId(open ? item.id : null)
+                      }
+                    >
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            title={t("settings.mcp.renew")}
+                          />
+                        }
+                      >
+                        <RotateCwIcon className="size-3.5" />
+                      </PopoverTrigger>
+                      <PopoverPopup className="w-64">
+                        <p className="text-xs text-muted-foreground">
+                          {t("settings.mcp.renewConfirm")}
+                        </p>
+                        <div className="mt-3 flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setRenewConfirmId(null)}
+                          >
+                            {t("common.cancel")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => void handleRenew(item)}
+                          >
+                            {t("common.confirm")}
+                          </Button>
+                        </div>
+                      </PopoverPopup>
+                    </Popover>
                     {!item.revoked && (
                       <>
                         <Button
@@ -399,6 +461,7 @@ const McpConfigCard = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => openEditDialog(item)}
+                          title={t("common.edit")}
                         >
                           <PencilIcon className="size-3.5" />
                         </Button>

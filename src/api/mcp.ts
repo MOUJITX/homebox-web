@@ -83,6 +83,9 @@ export const updateApiKey = (id: number, payload: UpdateApiKeyPayload) =>
 export const revokeApiKey = (id: number) =>
   axios.post<ApiKeyItem>(`/api-keys/${id}/revoke`);
 
+export const renewApiKey = (id: number) =>
+  axios.post<CreateApiKeyResult>(`/api-keys/${id}/renew`);
+
 export const deleteApiKey = (id: number) => axios.delete(`/api-keys/${id}`);
 
 export const getMcpAuditLogs = (params: {
