@@ -956,6 +956,8 @@
       "statusExpired": "Expired",
       "revoke": "Disable",
       "enable": "Enable",
+      "revokeConfirm": "Disable this API key? It will stop working immediately, but the key remains unchanged and can be re-enabled anytime.",
+      "deleteConfirm": "Permanently delete this API key? This action cannot be undone.",
       "renew": "Renew Key",
       "renewConfirm": "Renew this API key? The current secret will be invalidated immediately while keeping its scopes.",
       "createSuccess": "API key created",

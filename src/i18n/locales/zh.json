@@ -1129,6 +1129,8 @@
       "statusExpired": "已过期",
       "revoke": "禁用",
       "enable": "启用",
+      "revokeConfirm": "确认禁用此 API Key？禁用后将暂时无法使用，但原密钥不变且可随时重新启用。",
+      "deleteConfirm": "确认永久删除此 API Key？删除后不可恢复。",
       "renew": "重新生成密钥",
       "renewConfirm": "确认重新生成密钥？原密钥将立即失效，原有权限配置将保留。",
       "createSuccess": "API Key 创建成功",

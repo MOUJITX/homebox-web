@@ -107,6 +107,8 @@ const McpConfigCard = () => {
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [renewConfirmId, setRenewConfirmId] = useState<number | null>(null);
+  const [revokeConfirmId, setRevokeConfirmId] = useState<number | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
 
   // Audit logs state
   const [logs, setLogs] = useState<McpAuditLogItem[]>([]);
@@ -250,6 +252,7 @@ const McpConfigCard = () => {
   const handleRevoke = async (item: ApiKeyItem) => {
     try {
       await revokeApiKey(item.id);
+      setRevokeConfirmId(null);
       toast.success(t("settings.mcp.revokeSuccess"));
       await fetchKeysAndScopes();
     } catch (err) {
@@ -283,6 +286,7 @@ const McpConfigCard = () => {
   const handleDelete = async (item: ApiKeyItem) => {
     try {
       await deleteApiKey(item.id);
+      setDeleteConfirmId(null);
       toast.success(t("settings.mcp.deleteSuccess"));
       await fetchKeysAndScopes();
     } catch (err) {
@@ -484,25 +488,90 @@ const McpConfigCard = () => {
                         <PlayIcon className="size-3.5" />
                       </Button>
                     ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void handleRevoke(item)}
-                        title={t("settings.mcp.revoke")}
+                      <Popover
+                        open={revokeConfirmId === item.id}
+                        onOpenChange={(open) =>
+                          setRevokeConfirmId(open ? item.id : null)
+                        }
                       >
-                        <BanIcon className="size-3.5" />
-                      </Button>
+                        <PopoverTrigger
+                          render={
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              title={t("settings.mcp.revoke")}
+                            />
+                          }
+                        >
+                          <BanIcon className="size-3.5" />
+                        </PopoverTrigger>
+                        <PopoverPopup className="w-64">
+                          <p className="text-xs text-muted-foreground">
+                            {t("settings.mcp.revokeConfirm")}
+                          </p>
+                          <div className="mt-3 flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setRevokeConfirmId(null)}
+                            >
+                              {t("common.cancel")}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => void handleRevoke(item)}
+                            >
+                              {t("common.confirm")}
+                            </Button>
+                          </div>
+                        </PopoverPopup>
+                      </Popover>
                     )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleDelete(item)}
-                      title={t("common.delete")}
+                    <Popover
+                      open={deleteConfirmId === item.id}
+                      onOpenChange={(open) =>
+                        setDeleteConfirmId(open ? item.id : null)
+                      }
                     >
-                      <Trash2Icon className="size-3.5 text-destructive" />
-                    </Button>
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            title={t("common.delete")}
+                          />
+                        }
+                      >
+                        <Trash2Icon className="size-3.5 text-destructive" />
+                      </PopoverTrigger>
+                      <PopoverPopup className="w-64">
+                        <p className="text-xs text-muted-foreground">
+                          {t("settings.mcp.deleteConfirm")}
+                        </p>
+                        <div className="mt-3 flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setDeleteConfirmId(null)}
+                          >
+                            {t("common.cancel")}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => void handleDelete(item)}
+                          >
+                            {t("common.delete")}
+                          </Button>
+                        </div>
+                      </PopoverPopup>
+                    </Popover>
                   </div>
                 </div>
               ))}
