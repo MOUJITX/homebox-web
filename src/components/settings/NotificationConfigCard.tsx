@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type SubmitEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type SubmitEvent,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { PencilIcon } from "lucide-react";
@@ -21,9 +27,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import NotificationScheduleDialog from "@/components/settings/NotificationScheduleDialog";
+import NotificationScheduleDialog, {
+  type NotificationScheduleField,
+} from "@/components/settings/NotificationScheduleDialog";
 
-interface NotificationScheduleItem {
+interface NotificationScheduleFieldConfig {
   readonly key: string;
   readonly labelKey: string;
   readonly placeholderKey: string;
@@ -31,37 +39,81 @@ interface NotificationScheduleItem {
   readonly inputType?: "text" | "number";
 }
 
+interface NotificationScheduleItem {
+  readonly id: string;
+  readonly labelKey: string;
+  readonly fields: readonly NotificationScheduleFieldConfig[];
+}
+
 const NOTIFICATION_SCHEDULE_ITEMS: readonly NotificationScheduleItem[] = [
   {
-    key: "notification.crontab",
-    labelKey: "settings.notification.fields.crontab",
-    placeholderKey: "settings.notification.placeholders.crontab",
-    defaultValue: "0 0 8 * * ?",
+    id: "item-expiry",
+    labelKey: "settings.notification.fields.itemCrontab",
+    fields: [
+      {
+        key: "notification.item-crontab",
+        labelKey: "settings.notification.fields.itemCrontab",
+        placeholderKey: "settings.notification.placeholders.itemCrontab",
+        defaultValue: "0 0 3 * * ?",
+      },
+    ],
   },
   {
-    key: "notification.asset-expiring-soon-days",
-    labelKey: "settings.notification.fields.assetExpiringSoonDays",
-    placeholderKey: "settings.notification.placeholders.assetExpiringSoonDays",
-    defaultValue: "30",
-    inputType: "number",
+    id: "asset-warranty",
+    labelKey: "settings.notification.fields.assetWarranty",
+    fields: [
+      {
+        key: "notification.asset-crontab",
+        labelKey: "settings.notification.fields.assetCrontab",
+        placeholderKey: "settings.notification.placeholders.assetCrontab",
+        defaultValue: "0 0 3 * * ?",
+      },
+      {
+        key: "notification.asset-expiring-soon-days",
+        labelKey: "settings.notification.fields.assetExpiringSoonDays",
+        placeholderKey:
+          "settings.notification.placeholders.assetExpiringSoonDays",
+        defaultValue: "30",
+        inputType: "number",
+      },
+    ],
   },
   {
-    key: "notification.medication-crontab",
+    id: "medication",
     labelKey: "settings.notification.fields.medicationCrontab",
-    placeholderKey: "settings.notification.placeholders.medicationCrontab",
-    defaultValue: "0 0 7-20 * * ?",
+    fields: [
+      {
+        key: "notification.medication-crontab",
+        labelKey: "settings.notification.fields.medicationCrontab",
+        placeholderKey: "settings.notification.placeholders.medicationCrontab",
+        defaultValue: "0 0 7-20 * * ?",
+      },
+    ],
   },
   {
-    key: "notification.subscription-crontab",
+    id: "subscription",
     labelKey: "settings.notification.fields.subscriptionCrontab",
-    placeholderKey: "settings.notification.placeholders.subscriptionCrontab",
-    defaultValue: "0 0 8 * * ?",
+    fields: [
+      {
+        key: "notification.subscription-crontab",
+        labelKey: "settings.notification.fields.subscriptionCrontab",
+        placeholderKey:
+          "settings.notification.placeholders.subscriptionCrontab",
+        defaultValue: "0 0 8 * * ?",
+      },
+    ],
   },
   {
-    key: "notification.archives-crontab",
+    id: "archives",
     labelKey: "settings.notification.fields.archivesCrontab",
-    placeholderKey: "settings.notification.placeholders.archivesCrontab",
-    defaultValue: "0 0 8 * * ?",
+    fields: [
+      {
+        key: "notification.archives-crontab",
+        labelKey: "settings.notification.fields.archivesCrontab",
+        placeholderKey: "settings.notification.placeholders.archivesCrontab",
+        defaultValue: "0 0 8 * * ?",
+      },
+    ],
   },
 ];
 
@@ -112,17 +164,21 @@ const NotificationConfigCard = () => {
     }
   };
 
-  const handleScheduleSave = async (key: string, value: string) => {
-    if (saving) return;
-    const nextValues = { ...formValues, [key]: value };
-    setFormValues(nextValues);
+  const handleScheduleSave = async (
+    updates: Record<string, string>,
+  ): Promise<boolean> => {
+    if (saving) return false;
+    const nextValues = { ...formValues, ...updates };
     setSaving(true);
     try {
       await saveSystemConfigGroup("notification", nextValues);
+      setFormValues(nextValues);
       toast.success(t("settings.saveSuccess"));
       await fetchConfig();
+      return true;
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("settings.saveFailed"));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -150,6 +206,18 @@ const NotificationConfigCard = () => {
       setTesting(false);
     }
   };
+
+  const dialogFields = useMemo<readonly NotificationScheduleField[]>(() => {
+    if (!editingSchedule) return [];
+    return editingSchedule.fields.map((field) => ({
+      key: field.key,
+      label: t(field.labelKey),
+      placeholder: t(field.placeholderKey),
+      value: (formValues[field.key] ?? "").trim() || field.defaultValue,
+      defaultValue: field.defaultValue,
+      inputType: field.inputType,
+    }));
+  }, [editingSchedule, formValues, t]);
 
   if (loading) {
     return (
@@ -239,13 +307,24 @@ const NotificationConfigCard = () => {
               <Label>{t("settings.notification.schedulesTitle")}</Label>
               <div className="min-w-0 divide-y rounded-lg border">
                 {NOTIFICATION_SCHEDULE_ITEMS.map((item) => {
-                  const rawValue = (formValues[item.key] ?? "").trim();
-                  const effectiveValue = rawValue || item.defaultValue;
-                  const customized =
-                    rawValue.length > 0 && rawValue !== item.defaultValue;
+                  const customized = item.fields.some((field) => {
+                    const raw = (formValues[field.key] ?? "").trim();
+                    return raw.length > 0 && raw !== field.defaultValue;
+                  });
+                  const primaryField = item.fields[0];
+                  const primaryValue =
+                    (formValues[primaryField.key] ?? "").trim() ||
+                    primaryField.defaultValue;
+                  const daysField = item.fields.find(
+                    (f) => f.key === "notification.asset-expiring-soon-days",
+                  );
+                  const daysValue = daysField
+                    ? (formValues[daysField.key] ?? "").trim() ||
+                      daysField.defaultValue
+                    : null;
                   return (
                     <div
-                      key={item.key}
+                      key={item.id}
                       className="flex min-w-0 items-center justify-between gap-4 px-3.5 py-3"
                     >
                       <div className="min-w-0 flex-1">
@@ -262,8 +341,17 @@ const NotificationConfigCard = () => {
                               : t("settings.notification.scheduleDefault")}
                           </Badge>
                         </div>
-                        <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
-                          {effectiveValue}
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          <span className="font-mono">{primaryValue}</span>
+                          {daysValue !== null && (
+                            <>
+                              {" · "}
+                              {t(
+                                "settings.notification.assetExpiringSoonSummary",
+                                { days: daysValue },
+                              )}
+                            </>
+                          )}
                         </p>
                       </div>
                       <Button
@@ -307,15 +395,9 @@ const NotificationConfigCard = () => {
             if (!open) setEditingSchedule(null);
           }}
           title={t(editingSchedule.labelKey)}
-          placeholder={t(editingSchedule.placeholderKey)}
-          value={
-            (formValues[editingSchedule.key] ?? "").trim() ||
-            editingSchedule.defaultValue
-          }
-          defaultValue={editingSchedule.defaultValue}
-          inputType={editingSchedule.inputType}
+          fields={dialogFields}
           saving={saving}
-          onSave={(val) => handleScheduleSave(editingSchedule.key, val)}
+          onSave={handleScheduleSave}
         />
       )}
     </>
