@@ -52,11 +52,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Popover,
-  PopoverPopup,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverPopup, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
   SelectItem,
@@ -115,6 +111,7 @@ const McpConfigCard = () => {
   const [logsLoading, setLogsLoading] = useState(true);
   const [logPage, setLogPage] = useState(0);
   const [logTotalPages, setLogTotalPages] = useState(0);
+  const [logApiKeyId, setLogApiKeyId] = useState("ALL");
   const [logModule, setLogModule] = useState("ALL");
   const [logAction, setLogAction] = useState("ALL");
   const [logStatus, setLogStatus] = useState("ALL");
@@ -154,6 +151,7 @@ const McpConfigCard = () => {
     setLogsLoading(true);
     try {
       const { data } = await getMcpAuditLogs({
+        apiKeyId: logApiKeyId === "ALL" ? undefined : Number(logApiKeyId),
         module: logModule === "ALL" ? undefined : logModule,
         action: logAction === "ALL" ? undefined : logAction,
         status: logStatus === "ALL" ? undefined : logStatus,
@@ -167,7 +165,7 @@ const McpConfigCard = () => {
     } finally {
       setLogsLoading(false);
     }
-  }, [logAction, logModule, logPage, logStatus, t]);
+  }, [logAction, logApiKeyId, logModule, logPage, logStatus, t]);
 
   useEffect(() => {
     void fetchKeysAndScopes();
@@ -596,6 +594,69 @@ const McpConfigCard = () => {
         <CardContent className="grid gap-4">
           <div className="flex flex-wrap gap-2">
             <Select
+              value={logApiKeyId}
+              onValueChange={(val) => {
+                setLogApiKeyId(val ?? "ALL");
+                setLogPage(0);
+              }}
+            >
+              <SelectTrigger className="w-40">
+                <SelectValue>
+                  {logApiKeyId === "ALL"
+                    ? t("settings.mcp.allKeys")
+                    : (keys.find((k) => String(k.id) === logApiKeyId)?.name ??
+                      logApiKeyId)}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="ALL">{t("settings.mcp.allKeys")}</SelectItem>
+                {keys.map((k) => (
+                  <SelectItem key={k.id} value={String(k.id)}>
+                    {k.name}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+
+            <Select
+              value={logModule}
+              onValueChange={(val) => {
+                setLogModule(val ?? "ALL");
+                setLogPage(0);
+              }}
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue>
+                  {logModule === "ALL"
+                    ? t("settings.mcp.allModules")
+                    : logModule}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                <SelectItem value="ALL">
+                  {t("settings.mcp.allModules")}
+                </SelectItem>
+                {[
+                  "search",
+                  "dashboard",
+                  "trips",
+                  "invoices",
+                  "assets",
+                  "subscriptions",
+                  "goods",
+                  "books",
+                  "documents",
+                  "medical",
+                  "files",
+                ].map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+
+            <Select
               value={logAction}
               onValueChange={(val) => {
                 setLogAction(val ?? "ALL");
@@ -643,44 +704,6 @@ const McpConfigCard = () => {
                 <SelectItem value="SUCCESS">SUCCESS</SelectItem>
                 <SelectItem value="DENIED">DENIED</SelectItem>
                 <SelectItem value="ERROR">ERROR</SelectItem>
-              </SelectPopup>
-            </Select>
-
-            <Select
-              value={logModule}
-              onValueChange={(val) => {
-                setLogModule(val ?? "ALL");
-                setLogPage(0);
-              }}
-            >
-              <SelectTrigger className="w-36">
-                <SelectValue>
-                  {logModule === "ALL"
-                    ? t("settings.mcp.allModules")
-                    : logModule}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectPopup>
-                <SelectItem value="ALL">
-                  {t("settings.mcp.allModules")}
-                </SelectItem>
-                {[
-                  "search",
-                  "dashboard",
-                  "trips",
-                  "invoices",
-                  "assets",
-                  "subscriptions",
-                  "goods",
-                  "books",
-                  "documents",
-                  "medical",
-                  "files",
-                ].map((m) => (
-                  <SelectItem key={m} value={m}>
-                    {m}
-                  </SelectItem>
-                ))}
               </SelectPopup>
             </Select>
           </div>

@@ -1140,6 +1140,7 @@
       "auditTitle": "AI 操作审计日志",
       "auditDescription": "记录外部 AI 通过 MCP 执行的查询、增改、删除与上传操作，删除和更新前自动保留数据快照。",
       "refresh": "刷新",
+      "allKeys": "全部来源 Key",
       "allActions": "全部操作",
       "allStatuses": "全部状态",
       "allModules": "全部模块",

@@ -967,6 +967,7 @@
       "auditTitle": "AI Audit Logs",
       "auditDescription": "Tracks MCP tool calls by external AI clients, with before/after JSON snapshots for updates and deletions.",
       "refresh": "Refresh",
+      "allKeys": "All API Keys",
       "allActions": "All Actions",
       "allStatuses": "All Statuses",
       "allModules": "All Modules",
