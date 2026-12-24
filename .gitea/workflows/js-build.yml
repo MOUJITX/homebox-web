@@ -36,6 +36,9 @@ jobs:
 
       - name: Publish to Gitea Packages
         id: publish_package
+        env:
+          REGISTRY_USERNAME: ${{ vars.REGISTRY_USERNAME || github.repository_owner }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
         run: |
           REPO_OWNER="${{ github.repository_owner }}"
           REPO_NAME="${{ github.event.repository.name }}"
@@ -45,13 +48,13 @@ jobs:
 
           echo "Uploading ${FILE_NAME} to Gitea Packages (${PACKAGE_NAME}@${PACKAGE_VERSION})..."
           curl -fsSL \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            --user "${REGISTRY_USERNAME}:${REGISTRY_TOKEN}" \
             --upload-file "${FILE_NAME}" \
             "${{ github.server_url }}/api/packages/${REPO_OWNER}/generic/${PACKAGE_NAME}/${PACKAGE_VERSION}/${FILE_NAME}"
 
           # Link package to repository (best-effort)
           curl -sS -X POST \
-            -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Authorization: token ${REGISTRY_TOKEN}" \
             "${{ github.server_url }}/api/v1/packages/${REPO_OWNER}/generic/${PACKAGE_NAME}/-/link/${REPO_NAME}" || true
 
           echo "owner=${REPO_OWNER}" >> $GITHUB_OUTPUT
