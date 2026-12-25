@@ -23,8 +23,6 @@ import {
   isTrainSleeperClass,
   parseExtraData,
   parseLayoutConfig,
-  TRAIN_CARD_INFOS,
-  TRAIN_CARD_TIPS,
   TRAIN_CAR_NUMBERS,
   TRAIN_SEAT_BEDS,
   TRAIN_SEAT_CLASSES,
@@ -668,31 +666,33 @@ export const TripFormDialog = ({
             <div className="grid grid-cols-3 gap-3">
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.seatClass")}</Label>
-                {tripType === "TRAIN" ? (
-                  <PresetSelect
-                    value={seatClass}
-                    onChange={(nextVal) => {
-                      setSeatClass(nextVal);
-                      if (extra.carNumber || extra.seatNo) {
-                        updateTrainSeatParts(
-                          String(extra.carNumber ?? ""),
-                          String(extra.seatNo ?? ""),
-                          String(extra.seatBed ?? ""),
-                          nextVal,
-                        );
-                      }
-                    }}
-                    options={TRAIN_SEAT_CLASSES}
-                    placeholder="二等座"
-                    allowCreate
-                  />
-                ) : (
-                  <Input
-                    value={seatClass}
-                    onChange={(e) => setSeatClass(e.target.value)}
-                    placeholder={tripType === "FLIGHT" ? "经济舱" : "二等座"}
-                  />
-                )}
+                <PresetSelect
+                  value={seatClass}
+                  onChange={(nextVal) => {
+                    setSeatClass(nextVal);
+                    if (
+                      tripType === "TRAIN" &&
+                      (extra.carNumber || extra.seatNo)
+                    ) {
+                      updateTrainSeatParts(
+                        String(extra.carNumber ?? ""),
+                        String(extra.seatNo ?? ""),
+                        String(extra.seatBed ?? ""),
+                        nextVal,
+                      );
+                    }
+                  }}
+                  options={
+                    tripType === "TRAIN"
+                      ? [
+                          ...TRAIN_SEAT_CLASSES,
+                          ...(suggestions?.seatClasses ?? []),
+                        ]
+                      : (suggestions?.seatClasses ?? [])
+                  }
+                  placeholder={tripType === "FLIGHT" ? "经济舱" : "二等座"}
+                  allowCreate
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label>{t("trips.fields.seatNumber")}</Label>
@@ -889,7 +889,7 @@ export const TripFormDialog = ({
                     <PresetSelect
                       value={String(extra.cardInfo ?? "")}
                       onChange={(v) => setExtraField("cardInfo", v)}
-                      options={TRAIN_CARD_INFOS.filter(Boolean)}
+                      options={suggestions?.extraFields?.cardInfo ?? []}
                       placeholder="限乘当日当次车,"
                       allowCreate
                     />
@@ -899,7 +899,7 @@ export const TripFormDialog = ({
                     <PresetSelect
                       value={String(extra.cardTip ?? "")}
                       onChange={(v) => setExtraField("cardTip", v)}
-                      options={TRAIN_CARD_TIPS}
+                      options={suggestions?.extraFields?.cardTip ?? []}
                       placeholder={t("trips.fields.cardTip")}
                       allowCreate
                     />

@@ -179,6 +179,7 @@ export interface TripSuggestions {
   passengers: { name: string; idNo: string | null }[];
   carriers: string[];
   checkings: string[];
+  seatClasses?: string[];
   extraFields?: Record<string, string[]>;
 }
 

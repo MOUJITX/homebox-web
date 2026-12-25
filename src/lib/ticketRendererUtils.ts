@@ -520,22 +520,6 @@ export const TRAIN_CAR_NUMBERS = [
 
 export const TRAIN_SEAT_BEDS = ["上铺", "中铺", "下铺"] as const;
 
-export const TRAIN_CARD_INFOS = [
-  "",
-  ",已检",
-  "限乘当日当次车,",
-  ",始发改签 仅供报销使用",
-  "退票费,仅供报销使用",
-  ",仅供报销使用",
-  "仅供报销使用,加收0.0元",
-] as const;
-
-export const TRAIN_CARD_TIPS = [
-  "买票请到12306 发货请到95306,中国铁路祝您旅途愉快",
-  "报销凭证 遗失不补,退票改签时须交回车站",
-  "欢度国庆 祝福祖国,中国铁路祝您旅途愉快",
-] as const;
-
 export const isTrainSleeperClass = (seatClass?: string | null): boolean => {
   if (!seatClass) return false;
   return (TRAIN_SLEEPER_CLASSES as readonly string[]).includes(
