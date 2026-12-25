@@ -11,7 +11,8 @@ export type TicketElementType =
   | "badges"
   | "divider"
   | "rect"
-  | "arrow";
+  | "arrow"
+  | "image";
 
 export interface TicketCustomField {
   key: string;
@@ -55,6 +56,10 @@ export interface TicketElement {
   padding?: number;
   dashed?: boolean;
   orientation?: "horizontal" | "vertical";
+  imageUrl?: string;
+  imageFileId?: number;
+  objectFit?: "contain" | "cover" | "fill";
+  opacity?: number;
 }
 
 export interface TicketLayoutConfig {

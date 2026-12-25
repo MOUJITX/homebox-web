@@ -113,6 +113,9 @@ export const TicketTemplateEditorDialog = ({
   canvasSizeRef.current = canvasSize;
 
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
+  const [imagePickerElementId, setImagePickerElementId] = useState<
+    string | null
+  >(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const resetZoomAndPan = useCallback(() => {
@@ -415,7 +418,14 @@ export const TicketTemplateEditorDialog = ({
   );
 
   useEffect(() => {
-    if (!open || !selectedId || bgPickerOpen || deleteConfirmOpen) return;
+    if (
+      !open ||
+      !selectedId ||
+      bgPickerOpen ||
+      !!imagePickerElementId ||
+      deleteConfirmOpen
+    )
+      return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
@@ -475,7 +485,14 @@ export const TicketTemplateEditorDialog = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, selectedId, canvasSize, bgPickerOpen, deleteConfirmOpen]);
+  }, [
+    open,
+    selectedId,
+    canvasSize,
+    bgPickerOpen,
+    imagePickerElementId,
+    deleteConfirmOpen,
+  ]);
 
   const updateElement = (id: string, patch: Partial<TicketElement>) => {
     setLayout((prev) => ({
@@ -522,21 +539,25 @@ export const TicketTemplateEditorDialog = ({
       w:
         type === "qrcode"
           ? 18
-          : type === "barcode"
-            ? 50
-            : type === "divider"
-              ? 80
-              : 32,
+          : type === "image"
+            ? 18
+            : type === "barcode"
+              ? 50
+              : type === "divider"
+                ? 80
+                : 32,
       h:
         type === "qrcode"
           ? 28
-          : type === "barcode"
-            ? 15
-            : type === "divider"
-              ? 1
-              : type === "rect"
-                ? 14
-                : 10,
+          : type === "image"
+            ? 24
+            : type === "barcode"
+              ? 15
+              : type === "divider"
+                ? 1
+                : type === "rect"
+                  ? 14
+                  : 10,
       binding: binding ?? (type === "text" ? label : undefined),
       fontSize: 13,
       fontWeight: "semibold",
@@ -545,9 +566,14 @@ export const TicketTemplateEditorDialog = ({
       backgroundColor: type === "rect" ? "#1e3a8a" : undefined,
       dashed: type === "divider" ? true : undefined,
       orientation: type === "divider" ? "horizontal" : undefined,
+      objectFit: type === "image" ? "contain" : undefined,
+      opacity: type === "image" ? 1 : undefined,
     };
     setLayout((prev) => ({ ...prev, elements: [...prev.elements, defaults] }));
     setSelectedId(id);
+    if (type === "image") {
+      setImagePickerElementId(id);
+    }
   };
 
   const addCustomField = () => {
@@ -886,6 +912,17 @@ export const TicketTemplateEditorDialog = ({
                   >
                     + {t("trips.designer.quickElements.arrow")}
                   </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="h-7 text-xs"
+                    onClick={() =>
+                      addElement("image", t("trips.designer.quickElements.image"))
+                    }
+                  >
+                    + {t("trips.designer.quickElements.image")}
+                  </Button>
                 </div>
               </div>
             </div>
@@ -1008,7 +1045,8 @@ export const TicketTemplateEditorDialog = ({
 
                   {selectedElement.type !== "rect" &&
                     selectedElement.type !== "divider" &&
-                    selectedElement.type !== "arrow" && (
+                    selectedElement.type !== "arrow" &&
+                    selectedElement.type !== "image" && (
                       <div className="grid gap-1">
                         <Label className="text-xs">
                           {t("trips.designer.binding")}
@@ -1024,6 +1062,64 @@ export const TicketTemplateEditorDialog = ({
                         />
                       </div>
                     )}
+
+                  {selectedElement.type === "image" && (
+                    <div className="grid gap-2">
+                      <Label className="text-xs">
+                        {t("trips.designer.imageSource")}
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        {selectedElement.imageUrl && (
+                          <img
+                            src={selectedElement.imageUrl}
+                            alt={selectedElement.label || "image"}
+                            className="size-10 shrink-0 rounded border bg-muted object-contain p-0.5"
+                          />
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs"
+                          onClick={() =>
+                            setImagePickerElementId(selectedElement.id)
+                          }
+                        >
+                          <ImageIcon className="mr-1.5 size-3.5" />
+                          {selectedElement.imageUrl
+                            ? t("trips.designer.replaceImage")
+                            : t("trips.designer.selectImage")}
+                        </Button>
+                        {selectedElement.imageUrl && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-8 text-xs text-muted-foreground"
+                            onClick={() =>
+                              updateElement(selectedElement.id, {
+                                imageUrl: undefined,
+                                imageFileId: undefined,
+                              })
+                            }
+                          >
+                            {t("trips.designer.clearImage")}
+                          </Button>
+                        )}
+                      </div>
+                      <Input
+                        className="h-8 font-mono text-xs"
+                        placeholder={t("trips.designer.imageUrlPlaceholder")}
+                        value={selectedElement.imageUrl ?? ""}
+                        onChange={(e) =>
+                          updateElement(selectedElement.id, {
+                            imageUrl: e.target.value || undefined,
+                            imageFileId: undefined,
+                          })
+                        }
+                      />
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-3 gap-2">
                     {selectedElement.type === "text" && (
@@ -1331,33 +1427,114 @@ export const TicketTemplateEditorDialog = ({
                       </>
                     )}
 
-                    <div className="grid gap-1">
-                      <Label className="text-xs">
-                        {t("trips.designer.color")}
-                      </Label>
-                      <Input
-                        type="color"
-                        className="h-8 p-1"
-                        value={
-                          selectedElement.type === "rect"
-                            ? (selectedElement.backgroundColor ?? "#1e3a8a")
-                            : (selectedElement.color ?? "#111827")
-                        }
-                        onChange={(e) =>
-                          updateElement(
-                            selectedElement.id,
+                    {selectedElement.type === "image" && (
+                      <>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.objectFit")}
+                          </Label>
+                          <Select
+                            value={selectedElement.objectFit ?? "contain"}
+                            onValueChange={(v) =>
+                              updateElement(selectedElement.id, {
+                                objectFit: v as "contain" | "cover" | "fill",
+                              })
+                            }
+                          >
+                            <SelectTrigger className="h-8 text-xs">
+                              <SelectValue>
+                                {t(
+                                  `trips.designer.objectFits.${selectedElement.objectFit ?? "contain"}`,
+                                )}
+                              </SelectValue>
+                            </SelectTrigger>
+                            <SelectPopup>
+                              <SelectItem value="contain">
+                                {t("trips.designer.objectFits.contain")}
+                              </SelectItem>
+                              <SelectItem value="cover">
+                                {t("trips.designer.objectFits.cover")}
+                              </SelectItem>
+                              <SelectItem value="fill">
+                                {t("trips.designer.objectFits.fill")}
+                              </SelectItem>
+                            </SelectPopup>
+                          </Select>
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.opacity")} (%)
+                          </Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            className="h-8 text-xs"
+                            value={Math.round(
+                              (selectedElement.opacity ?? 1) * 100,
+                            )}
+                            onChange={(e) => {
+                              const pct = Math.min(
+                                100,
+                                Math.max(0, Number(e.target.value) || 0),
+                              );
+                              updateElement(selectedElement.id, {
+                                opacity: Math.round(pct) / 100,
+                              });
+                            }}
+                          />
+                        </div>
+                        <div className="grid gap-1">
+                          <Label className="text-xs">
+                            {t("trips.designer.borderRadius")}
+                          </Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            className="h-8 text-xs"
+                            value={selectedElement.borderRadius ?? 0}
+                            onChange={(e) =>
+                              updateElement(selectedElement.id, {
+                                borderRadius: Math.max(
+                                  0,
+                                  Number(e.target.value) || 0,
+                                ),
+                              })
+                            }
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    {selectedElement.type !== "image" && (
+                      <div className="grid gap-1">
+                        <Label className="text-xs">
+                          {t("trips.designer.color")}
+                        </Label>
+                        <Input
+                          type="color"
+                          className="h-8 p-1"
+                          value={
                             selectedElement.type === "rect"
-                              ? { backgroundColor: e.target.value }
-                              : selectedElement.type === "badges"
-                                ? {
-                                    color: e.target.value,
-                                    borderColor: e.target.value,
-                                  }
-                                : { color: e.target.value },
-                          )
-                        }
-                      />
-                    </div>
+                              ? (selectedElement.backgroundColor ?? "#1e3a8a")
+                              : (selectedElement.color ?? "#111827")
+                          }
+                          onChange={(e) =>
+                            updateElement(
+                              selectedElement.id,
+                              selectedElement.type === "rect"
+                                ? { backgroundColor: e.target.value }
+                                : selectedElement.type === "badges"
+                                  ? {
+                                      color: e.target.value,
+                                      borderColor: e.target.value,
+                                    }
+                                  : { color: e.target.value },
+                            )
+                          }
+                        />
+                      </div>
+                    )}
 
                     <div className="grid gap-1">
                       <Label className="text-xs">
@@ -1895,6 +2072,24 @@ export const TicketTemplateEditorDialog = ({
             setClearBgFile(false);
           }
           setBgPickerOpen(false);
+        }}
+        accept="image/*"
+        multiple={false}
+      />
+
+      <FilePickerDialog
+        open={!!imagePickerElementId}
+        onClose={() => setImagePickerElementId(null)}
+        onSelect={(files) => {
+          const picked = files[0];
+          if (picked && imagePickerElementId) {
+            updateElement(imagePickerElementId, {
+              imageFileId: picked.id,
+              imageUrl: picked.url,
+              label: picked.originalFilename || t("trips.designer.quickElements.image"),
+            });
+          }
+          setImagePickerElementId(null);
         }}
         accept="image/*"
         multiple={false}

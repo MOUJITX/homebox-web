@@ -1547,8 +1547,21 @@
         "text": "Text",
         "rect": "Block",
         "divider": "Divider",
-        "arrow": "Arrow"
+        "arrow": "Arrow",
+        "image": "Image"
       },
+      "imageSource": "Image Source",
+      "selectImage": "Select / Upload Image",
+      "replaceImage": "Replace Image",
+      "clearImage": "Clear",
+      "imageUrlPlaceholder": "Or paste an image URL",
+      "objectFit": "Fit Mode",
+      "objectFits": {
+        "contain": "Contain",
+        "cover": "Cover",
+        "fill": "Stretch"
+      },
+      "opacity": "Opacity",
       "elementInspector": "Element Properties",
       "layerUp": "Bring Forward",
       "layerDown": "Send Backward",

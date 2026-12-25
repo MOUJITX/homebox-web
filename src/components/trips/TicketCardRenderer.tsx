@@ -85,6 +85,91 @@ const BarcodeSvg = ({ value, color = "#0f172a" }: BarcodeSvgProps) => {
   );
 };
 
+const TicketImageElement = ({
+  el,
+  baseStyle,
+  scale,
+}: {
+  el: TicketElement;
+  baseStyle: React.CSSProperties;
+  scale: number;
+}) => {
+  const [resolvedUrl, setResolvedUrl] = useState<string | null>(null);
+  const src = el.imageUrl?.trim() || "";
+
+  useEffect(() => {
+    if (!src) {
+      setResolvedUrl(null);
+      return;
+    }
+    if (
+      src.startsWith("/oss/") ||
+      src.startsWith("http://") ||
+      src.startsWith("https://") ||
+      src.startsWith("data:") ||
+      src.startsWith("blob:")
+    ) {
+      setResolvedUrl(src);
+      return;
+    }
+    let revoked = false;
+    let objectUrl: string | null = null;
+    const path = src.startsWith("/api/") ? src.slice(4) : src;
+    axios
+      .get(path, { responseType: "blob" })
+      .then((res) => {
+        if (revoked) return;
+        objectUrl = URL.createObjectURL(res.data);
+        setResolvedUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!revoked) setResolvedUrl(null);
+      });
+    return () => {
+      revoked = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [src]);
+
+  const radius = el.borderRadius ? `${el.borderRadius * scale}px` : undefined;
+
+  return (
+    <div
+      style={{
+        ...baseStyle,
+        overflow: "hidden",
+        borderRadius: radius,
+        opacity: el.opacity != null ? Math.min(1, Math.max(0, el.opacity)) : 1,
+      }}
+      className="flex items-center justify-center"
+    >
+      {resolvedUrl ? (
+        <img
+          src={resolvedUrl}
+          alt={el.label || "image"}
+          draggable={false}
+          className="h-full w-full select-none"
+          style={{ objectFit: el.objectFit ?? "contain" }}
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center border border-dashed border-slate-400/60 bg-slate-100/60 text-slate-400">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            className="h-1/2 max-h-6 w-1/2 max-w-6"
+          >
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <path d="m21 15-5-5L5 21" />
+          </svg>
+        </div>
+      )}
+    </div>
+  );
+};
+
 interface TicketCardRendererProps {
   readonly template?: TicketTemplate | null;
   readonly layoutOverride?: TicketLayoutConfig;
@@ -209,6 +294,17 @@ export const TicketCardRenderer = ({
               ? `${el.borderRadius * scale}px`
               : undefined,
           }}
+        />
+      );
+    }
+
+    if (el.type === "image") {
+      return (
+        <TicketImageElement
+          key={el.id}
+          el={el}
+          baseStyle={baseStyle}
+          scale={scale}
         />
       );
     }

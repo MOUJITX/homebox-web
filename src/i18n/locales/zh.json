@@ -1547,8 +1547,21 @@
         "text": "文本",
         "rect": "色块",
         "divider": "分隔线",
-        "arrow": "箭头"
+        "arrow": "箭头",
+        "image": "图片"
       },
+      "imageSource": "图片来源",
+      "selectImage": "选择 / 上传图片",
+      "replaceImage": "更换图片",
+      "clearImage": "清除",
+      "imageUrlPlaceholder": "或输入图片 URL（支持站内路径 / 外部链接）",
+      "objectFit": "填充方式",
+      "objectFits": {
+        "contain": "完整显示",
+        "cover": "裁切填满",
+        "fill": "拉伸填充"
+      },
+      "opacity": "不透明度",
       "elementInspector": "元素属性",
       "layerUp": "上移一层",
       "layerDown": "下移一层",
