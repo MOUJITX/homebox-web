@@ -761,6 +761,7 @@ const McpConfigCard = () => {
                   "books",
                   "documents",
                   "medical",
+                  "notifications",
                   "files",
                 ].map((m) => (
                   <SelectItem key={m} value={m}>
