@@ -403,23 +403,6 @@ const McpConfigCard = () => {
                         </Badge>
                       )}
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {item.scopes.map((sc) => (
-                        <Badge
-                          key={sc}
-                          variant={
-                            sc.startsWith("medical:")
-                              ? "destructive"
-                              : sc.endsWith(":delete")
-                                ? "secondary"
-                                : "outline"
-                          }
-                          className="text-[11px]"
-                        >
-                          {sc}
-                        </Badge>
-                      ))}
-                    </div>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                       <span>
                         {t("settings.mcp.lastUsed")}:{" "}
