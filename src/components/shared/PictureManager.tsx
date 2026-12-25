@@ -65,7 +65,7 @@ const PictureManager = ({
         <Button
           variant="outline"
           size="sm"
-          disabled={syncing}
+          loading={syncing}
           onClick={() => setPickerOpen(true)}
         >
           <PlusIcon className="size-3.5" />

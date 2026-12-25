@@ -143,9 +143,17 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
     void fetchDetail(true);
   };
 
+  const [togglingItemId, setTogglingItemId] = useState<number | null>(null);
+
   const handleToggleInUse = async (item: GoodItem) => {
-    await updateGoodItem(goodId!, item.id, { inUse: !item.inUse });
-    handleItemChanged();
+    if (togglingItemId !== null) return;
+    setTogglingItemId(item.id);
+    try {
+      await updateGoodItem(goodId!, item.id, { inUse: !item.inUse });
+      await fetchDetail(true);
+    } finally {
+      setTogglingItemId(null);
+    }
   };
 
   const handleGoodSaved = () => {
@@ -294,7 +302,9 @@ const GoodDetailDrawer = ({ goodId, open, onClose }: GoodDetailDrawerProps) => {
                               <Button
                                 variant="ghost"
                                 size="icon-xs"
-                                onClick={() => handleToggleInUse(item)}
+                                loading={togglingItemId === item.id}
+                                disabled={togglingItemId !== null}
+                                onClick={() => void handleToggleInUse(item)}
                               >
                                 {item.inUse ? (
                                   <ToggleRightIcon className="size-3.5" />

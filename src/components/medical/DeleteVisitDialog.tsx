@@ -66,7 +66,7 @@ const DeleteVisitDialog = ({ open, record, onClose, onSuccess }: Props) => {
             <Button
               variant="destructive"
               onClick={handleDelete}
-              disabled={deleting}
+              loading={deleting}
             >
               {t("common.delete")}
             </Button>

@@ -106,7 +106,7 @@ const ChangePasswordPage = () => {
         {error && (
           <p className="text-sm text-destructive text-center">{error}</p>
         )}
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" className="w-full" loading={loading}>
           {loading
             ? t("changePassword.submitting")
             : t("changePassword.submit")}

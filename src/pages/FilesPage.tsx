@@ -137,13 +137,16 @@ const FilesPage = () => {
     void fetchFiles(page);
   }, [fetchFiles, page]);
 
+  const [renaming, setRenaming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files;
     if (!selected?.length) return;
     setUploading(true);
     try {
       await Promise.all(Array.from(selected).map((file) => uploadFile(file)));
-      void fetchFiles(page);
+      await fetchFiles(page);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -151,30 +154,40 @@ const FilesPage = () => {
   };
 
   const handleRename = async () => {
-    if (!renamingFile || !renameValue.trim()) return;
-    await renameFile(renamingFile.id, renameValue.trim());
-    setRenamingFile(null);
-    void fetchFiles(page);
+    if (!renamingFile || !renameValue.trim() || renaming) return;
+    setRenaming(true);
+    try {
+      await renameFile(renamingFile.id, renameValue.trim());
+      await fetchFiles(page);
+      setRenamingFile(null);
+    } finally {
+      setRenaming(false);
+    }
   };
 
   const handleDelete = async () => {
-    if (!deletingFile) return;
-    await deleteFile(deletingFile.id);
-    setDeletingFile(null);
-    void fetchFiles(page);
+    if (!deletingFile || deleting) return;
+    setDeleting(true);
+    try {
+      await deleteFile(deletingFile.id);
+      await fetchFiles(page);
+      setDeletingFile(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleRetry = async (fileId: number) => {
     setRetrying((prev) => new Set(prev).add(fileId));
     try {
       await retryFile(fileId);
+      await fetchFiles(page);
     } finally {
       setRetrying((prev) => {
         const next = new Set(prev);
         next.delete(fileId);
         return next;
       });
-      void fetchFiles(page);
     }
   };
 
@@ -262,7 +275,7 @@ const FilesPage = () => {
 
         <div className="ml-auto flex gap-1">
           <Button
-            disabled={uploading}
+            loading={uploading}
             onClick={() => fileInputRef.current?.click()}
           >
             <UploadIcon className="size-4" />
@@ -511,10 +524,10 @@ const FilesPage = () => {
             />
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
+            <DialogClose render={<Button variant="outline" disabled={renaming} />}>
               {t("common.cancel")}
             </DialogClose>
-            <Button onClick={() => void handleRename()}>
+            <Button loading={renaming} onClick={() => void handleRename()}>
               {t("common.save")}
             </Button>
           </DialogFooter>
@@ -532,10 +545,14 @@ const FilesPage = () => {
             <DialogDescription>{t("files.deleteConfirm")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
+            <DialogClose render={<Button variant="outline" disabled={deleting} />}>
               {t("common.cancel")}
             </DialogClose>
-            <Button variant="destructive" onClick={() => void handleDelete()}>
+            <Button
+              variant="destructive"
+              loading={deleting}
+              onClick={() => void handleDelete()}
+            >
               {t("common.delete")}
             </Button>
           </DialogFooter>

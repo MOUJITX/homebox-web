@@ -136,7 +136,7 @@ export const TripDetailDrawer = ({
                   size="sm"
                   variant="destructive"
                   onClick={handleDelete}
-                  disabled={deleteMutation.isPending}
+                  loading={deleteMutation.isPending}
                 >
                   <TrashIcon className="mr-1.5 size-3.5" />
                   {t("common.delete")}

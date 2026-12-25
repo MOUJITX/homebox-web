@@ -60,7 +60,11 @@ const NotificationsPage = () => {
     }
   };
 
+  const [markingAll, setMarkingAll] = useState(false);
+
   const handleMarkAllRead = async () => {
+    if (markingAll) return;
+    setMarkingAll(true);
     try {
       await markAllRead();
       if (filter === "unread") {
@@ -77,6 +81,8 @@ const NotificationsPage = () => {
       notifyChanged();
     } catch {
       // handled by interceptor
+    } finally {
+      setMarkingAll(false);
     }
   };
 
@@ -155,7 +161,12 @@ const NotificationsPage = () => {
             </button>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={handleMarkAllRead}>
+        <Button
+          variant="outline"
+          size="sm"
+          loading={markingAll}
+          onClick={() => void handleMarkAllRead()}
+        >
           <CheckCheckIcon className="size-4" />
           {t("notifications.markAllRead")}
         </Button>

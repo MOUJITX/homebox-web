@@ -161,14 +161,14 @@ const ConfigGroupCard = ({
           ))}
         </CardContent>
         <CardFooter className="gap-2">
-          <Button type="submit" disabled={saving}>
+          <Button type="submit" loading={saving}>
             {saving ? t("common.saving") : t("common.save")}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={handleTest}
-            disabled={testing}
+            loading={testing}
           >
             {testing ? t("common.loading") : testLabel}
           </Button>
@@ -411,10 +411,10 @@ const AiConfigCard = () => {
           </div>
         </CardContent>
         <CardFooter className="gap-2">
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} loading={saving}>
             {saving ? t("common.saving") : t("common.save")}
           </Button>
-          <Button variant="outline" onClick={handleTest} disabled={testing}>
+          <Button variant="outline" onClick={handleTest} loading={testing}>
             {testing ? t("common.loading") : t("common.testConnection")}
           </Button>
         </CardFooter>

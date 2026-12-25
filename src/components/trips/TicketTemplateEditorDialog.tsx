@@ -1877,7 +1877,7 @@ export const TicketTemplateEditorDialog = ({
             >
               {t("common.cancel")}
             </Button>
-            <Button type="button" onClick={handleSave} disabled={saving}>
+            <Button type="button" onClick={handleSave} loading={saving}>
               {saving ? t("common.saving") : t("common.save")}
             </Button>
           </DialogFooter>

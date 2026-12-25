@@ -68,7 +68,7 @@ const DeleteSubscriptionDialog = ({
           <Button
             variant="destructive"
             onClick={handleDelete}
-            disabled={deleting}
+            loading={deleting}
           >
             <TrashIcon className="size-3.5" />
             {deleting ? t("common.saving") : t("subscriptions.delete")}

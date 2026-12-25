@@ -399,7 +399,7 @@ const FilePickerDialog = ({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={uploading}
+                loading={uploading}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <UploadIcon className="size-3.5" />

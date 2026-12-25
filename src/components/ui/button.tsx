@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -44,14 +45,34 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  loading = false,
+  disabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & { loading?: boolean }) {
+  const isIconSize = typeof size === "string" && size.startsWith("icon");
   return (
     <ButtonPrimitive
       data-slot="button"
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {loading ? (
+        isIconSize ? (
+          <LoaderIcon className="animate-spin" />
+        ) : (
+          <>
+            <LoaderIcon className="animate-spin" />
+            {children}
+          </>
+        )
+      ) : (
+        children
+      )}
+    </ButtonPrimitive>
   );
 }
 

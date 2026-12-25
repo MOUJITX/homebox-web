@@ -88,9 +88,7 @@ export const useCreateTrip = () => {
   return useMutation({
     mutationFn: async (payload: CreateTripPayload) =>
       (await createTrip(payload)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: tripKeys.all });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
   });
 };
 
@@ -99,13 +97,14 @@ export const useUpdateTrip = () => {
   return useMutation({
     mutationFn: async ({ id, data }: { id: number; data: UpdateTripPayload }) =>
       (await updateTrip(id, data)).data,
-    onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: tripKeys.lists() });
-      void qc.invalidateQueries({ queryKey: tripKeys.summaries() });
-      void qc.invalidateQueries({ queryKey: tripKeys.detail(vars.id) });
-      void qc.invalidateQueries({ queryKey: tripKeys.passengers() });
-      void qc.invalidateQueries({ queryKey: [...tripKeys.all, "suggestions"] });
-    },
+    onSuccess: (_, vars) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: tripKeys.lists() }),
+        qc.invalidateQueries({ queryKey: tripKeys.summaries() }),
+        qc.invalidateQueries({ queryKey: tripKeys.detail(vars.id) }),
+        qc.invalidateQueries({ queryKey: tripKeys.passengers() }),
+        qc.invalidateQueries({ queryKey: [...tripKeys.all, "suggestions"] }),
+      ]),
   });
 };
 
@@ -115,9 +114,7 @@ export const useDeleteTrip = () => {
     mutationFn: async (id: number) => {
       await deleteTrip(id);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: tripKeys.all });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.all }),
   });
 };
 
@@ -131,10 +128,11 @@ export const useSyncTripPictures = () => {
       tripId: number;
       fileIds: number[];
     }) => (await syncTripPictures(tripId, fileIds)).data,
-    onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) });
-      void qc.invalidateQueries({ queryKey: tripKeys.lists() });
-    },
+    onSuccess: (_, vars) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) }),
+        qc.invalidateQueries({ queryKey: tripKeys.lists() }),
+      ]),
   });
 };
 
@@ -148,10 +146,11 @@ export const useSyncTripAttachments = () => {
       tripId: number;
       fileIds: number[];
     }) => (await syncTripAttachments(tripId, fileIds)).data,
-    onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) });
-      void qc.invalidateQueries({ queryKey: tripKeys.lists() });
-    },
+    onSuccess: (_, vars) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) }),
+        qc.invalidateQueries({ queryKey: tripKeys.lists() }),
+      ]),
   });
 };
 
@@ -167,10 +166,11 @@ export const useBindTripInvoice = () => {
     }) => {
       await bindTripInvoice(tripId, invoiceId);
     },
-    onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) });
-      void qc.invalidateQueries({ queryKey: tripKeys.lists() });
-    },
+    onSuccess: (_, vars) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) }),
+        qc.invalidateQueries({ queryKey: tripKeys.lists() }),
+      ]),
   });
 };
 
@@ -186,10 +186,11 @@ export const useUnbindTripInvoice = () => {
     }) => {
       await unbindTripInvoice(tripId, invoiceId);
     },
-    onSuccess: (_, vars) => {
-      void qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) });
-      void qc.invalidateQueries({ queryKey: tripKeys.lists() });
-    },
+    onSuccess: (_, vars) =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: tripKeys.detail(vars.tripId) }),
+        qc.invalidateQueries({ queryKey: tripKeys.lists() }),
+      ]),
   });
 };
 
@@ -198,9 +199,7 @@ export const useCreateTicketTemplate = () => {
   return useMutation({
     mutationFn: async (payload: CreateTicketTemplatePayload) =>
       (await createTicketTemplate(payload)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ticket-templates"] }),
   });
 };
 
@@ -214,10 +213,11 @@ export const useUpdateTicketTemplate = () => {
       id: number;
       data: UpdateTicketTemplatePayload;
     }) => (await updateTicketTemplate(id, data)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
-      void qc.invalidateQueries({ queryKey: tripKeys.all });
-    },
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["ticket-templates"] }),
+        qc.invalidateQueries({ queryKey: tripKeys.all }),
+      ]),
   });
 };
 
@@ -226,9 +226,7 @@ export const useDuplicateTicketTemplate = () => {
   return useMutation({
     mutationFn: async ({ id, name }: { id: number; name?: string }) =>
       (await duplicateTicketTemplate(id, name)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ticket-templates"] }),
   });
 };
 
@@ -236,9 +234,7 @@ export const useSetDefaultTicketTemplate = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => (await setDefaultTicketTemplate(id)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ticket-templates"] }),
   });
 };
 
@@ -246,10 +242,11 @@ export const useResetTicketTemplate = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => (await resetTicketTemplate(id)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
-      void qc.invalidateQueries({ queryKey: tripKeys.all });
-    },
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["ticket-templates"] }),
+        qc.invalidateQueries({ queryKey: tripKeys.all }),
+      ]),
   });
 };
 
@@ -259,8 +256,6 @@ export const useDeleteTicketTemplate = () => {
     mutationFn: async (id: number) => {
       await deleteTicketTemplate(id);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["ticket-templates"] });
-    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["ticket-templates"] }),
   });
 };

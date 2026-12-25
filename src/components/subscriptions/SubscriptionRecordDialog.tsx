@@ -418,7 +418,7 @@ const SubscriptionRecordDialog = ({
           <Button type="button" variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button type="submit" form="record-form" disabled={submitting}>
+          <Button type="submit" form="record-form" loading={submitting}>
             {isEdit ? (
               <PencilIcon className="size-4" />
             ) : (

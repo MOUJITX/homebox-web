@@ -51,6 +51,7 @@ export const TicketTemplateManagerDialog = ({
   const [editingTemplate, setEditingTemplate] = useState<TicketTemplate | null>(
     null,
   );
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   const handleCreateNew = () => {
     setEditingTemplate(null);
@@ -58,6 +59,8 @@ export const TicketTemplateManagerDialog = ({
   };
 
   const handleDuplicate = async (tpl: TicketTemplate) => {
+    if (busyAction) return;
+    setBusyAction(`duplicate:${tpl.id}`);
     try {
       const copied = await duplicateMutation.mutateAsync({ id: tpl.id });
       toast.success(t("trips.templates.duplicateSuccess"));
@@ -65,35 +68,49 @@ export const TicketTemplateManagerDialog = ({
       setEditorOpen(true);
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleSetDefault = async (tpl: TicketTemplate) => {
+    if (busyAction) return;
+    setBusyAction(`default:${tpl.id}`);
     try {
       await setDefaultMutation.mutateAsync(tpl.id);
       toast.success(t("trips.templates.defaultSuccess"));
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleReset = async (tpl: TicketTemplate) => {
+    if (busyAction) return;
     if (!window.confirm(t("trips.templates.resetConfirm"))) return;
+    setBusyAction(`reset:${tpl.id}`);
     try {
       await resetMutation.mutateAsync(tpl.id);
       toast.success(t("trips.templates.resetSuccess"));
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleDelete = async (tpl: TicketTemplate) => {
+    if (busyAction) return;
     if (!window.confirm(t("trips.templates.deleteConfirm"))) return;
+    setBusyAction(`delete:${tpl.id}`);
     try {
       await deleteMutation.mutateAsync(tpl.id);
       toast.success(t("trips.templates.deleteSuccess"));
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -162,6 +179,8 @@ export const TicketTemplateManagerDialog = ({
                       <Button
                         size="sm"
                         variant="ghost"
+                        loading={busyAction === `default:${tpl.id}`}
+                        disabled={busyAction !== null}
                         onClick={() => handleSetDefault(tpl)}
                       >
                         <StarIcon className="mr-1 size-3.5" />
@@ -171,6 +190,7 @@ export const TicketTemplateManagerDialog = ({
                     <Button
                       size="sm"
                       variant="outline"
+                      disabled={busyAction !== null}
                       onClick={() => {
                         setEditingTemplate(tpl);
                         setEditorOpen(true);
@@ -182,6 +202,8 @@ export const TicketTemplateManagerDialog = ({
                     <Button
                       size="sm"
                       variant="outline"
+                      loading={busyAction === `duplicate:${tpl.id}`}
+                      disabled={busyAction !== null}
                       onClick={() => handleDuplicate(tpl)}
                     >
                       <CopyIcon className="mr-1 size-3.5" />
@@ -191,6 +213,8 @@ export const TicketTemplateManagerDialog = ({
                       <Button
                         size="sm"
                         variant="ghost"
+                        loading={busyAction === `reset:${tpl.id}`}
+                        disabled={busyAction !== null}
                         onClick={() => handleReset(tpl)}
                       >
                         <RotateCcwIcon className="mr-1 size-3.5" />
@@ -200,6 +224,8 @@ export const TicketTemplateManagerDialog = ({
                       <Button
                         size="sm"
                         variant="destructive"
+                        loading={busyAction === `delete:${tpl.id}`}
+                        disabled={busyAction !== null}
                         onClick={() => handleDelete(tpl)}
                       >
                         <TrashIcon className="mr-1 size-3.5" />

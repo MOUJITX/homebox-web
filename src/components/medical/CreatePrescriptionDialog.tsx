@@ -107,7 +107,7 @@ const CreatePrescriptionDialog = ({
           <Button variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
+          <Button onClick={handleSubmit} loading={submitting}>
             {isEdit ? t("common.save") : t("common.create")}
           </Button>
         </DialogFooter>

@@ -143,7 +143,7 @@ const NotificationScheduleDialog = ({
               >
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" loading={saving}>
                 {saving ? t("common.saving") : t("common.save")}
               </Button>
             </div>

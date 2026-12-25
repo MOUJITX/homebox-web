@@ -371,14 +371,14 @@ const NotificationConfigCard = () => {
             </div>
           </CardContent>
           <CardFooter className="gap-2">
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" loading={saving}>
               {saving ? t("common.saving") : t("common.save")}
             </Button>
             <Button
               type="button"
               variant="outline"
               onClick={handleTestWebhook}
-              disabled={testing}
+              loading={testing}
             >
               {testing
                 ? t("common.loading")

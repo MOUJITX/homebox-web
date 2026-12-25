@@ -122,7 +122,7 @@ const ProfilePage = () => {
                 {success}
               </p>
             )}
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" loading={saving}>
               {saving ? t("common.saving") : t("common.save")}
             </Button>
           </form>

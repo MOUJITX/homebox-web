@@ -121,7 +121,7 @@ const LoginPage = () => {
           <p className="text-sm text-destructive text-center">{error}</p>
         )}
         {passwordLoginEnabled && (
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" loading={loading}>
             {loading ? t("login.submitting") : t("login.submit")}
           </Button>
         )}
@@ -143,7 +143,7 @@ const LoginPage = () => {
             variant="outline"
             className="w-full"
             onClick={handleOidcLogin}
-            disabled={oidcLoading}
+            loading={oidcLoading}
           >
             {oidcLoading ? t("login.oidcRedirecting") : t("login.oidcButton")}
           </Button>

@@ -148,13 +148,20 @@ const McpConfigCard = () => {
     }
   }, [t]);
 
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+
   const handleRevokeOAuth = async (id: number) => {
+    const key = `revokeOAuth:${id}`;
+    if (busyAction) return;
+    setBusyAction(key);
     try {
       await revokeOAuthToken(id);
-      toast.success(t("settings.mcp.oauthRevokeSuccess"));
       await fetchKeysAndScopes();
+      toast.success(t("settings.mcp.oauthRevokeSuccess"));
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -236,6 +243,7 @@ const McpConfigCard = () => {
           expiresAt: normalizedExpires,
           clearExpiresAt: !expiresAt,
         });
+        await fetchKeysAndScopes();
         toast.success(t("settings.mcp.updateSuccess"));
         setFormOpen(false);
       } else {
@@ -244,12 +252,12 @@ const McpConfigCard = () => {
           scopes: selectedScopes,
           expiresAt: normalizedExpires,
         });
+        await fetchKeysAndScopes();
         toast.success(t("settings.mcp.createSuccess"));
         setFormOpen(false);
         setRevealedKey(data.plainTextKey);
         setCopiedKey(false);
       }
-      await fetchKeysAndScopes();
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
     } finally {
@@ -258,47 +266,67 @@ const McpConfigCard = () => {
   };
 
   const handleRevoke = async (item: ApiKeyItem) => {
+    const key = `revoke:${item.id}`;
+    if (busyAction) return;
+    setBusyAction(key);
     try {
       await revokeApiKey(item.id);
+      await fetchKeysAndScopes();
       setRevokeConfirmId(null);
       toast.success(t("settings.mcp.revokeSuccess"));
-      await fetchKeysAndScopes();
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleEnable = async (item: ApiKeyItem) => {
+    const key = `enable:${item.id}`;
+    if (busyAction) return;
+    setBusyAction(key);
     try {
       await enableApiKey(item.id);
-      toast.success(t("settings.mcp.enableSuccess"));
       await fetchKeysAndScopes();
+      toast.success(t("settings.mcp.enableSuccess"));
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleRenew = async (item: ApiKeyItem) => {
+    const key = `renew:${item.id}`;
+    if (busyAction) return;
+    setBusyAction(key);
     try {
       const { data } = await renewApiKey(item.id);
+      await fetchKeysAndScopes();
       setRenewConfirmId(null);
       toast.success(t("settings.mcp.renewSuccess"));
       setRevealedKey(data.plainTextKey);
       setCopiedKey(false);
-      await fetchKeysAndScopes();
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
   const handleDelete = async (item: ApiKeyItem) => {
+    const key = `delete:${item.id}`;
+    if (busyAction) return;
+    setBusyAction(key);
     try {
       await deleteApiKey(item.id);
+      await fetchKeysAndScopes();
       setDeleteConfirmId(null);
       toast.success(t("settings.mcp.deleteSuccess"));
-      await fetchKeysAndScopes();
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("common.operationFailed"));
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -452,6 +480,8 @@ const McpConfigCard = () => {
                           <Button
                             type="button"
                             size="sm"
+                            loading={busyAction === `renew:${item.id}`}
+                            disabled={busyAction !== null}
                             onClick={() => void handleRenew(item)}
                           >
                             {t("common.confirm")}
@@ -463,6 +493,7 @@ const McpConfigCard = () => {
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={busyAction !== null}
                       onClick={() => openEditDialog(item)}
                       title={t("common.edit")}
                     >
@@ -473,6 +504,8 @@ const McpConfigCard = () => {
                         type="button"
                         variant="outline"
                         size="sm"
+                        loading={busyAction === `enable:${item.id}`}
+                        disabled={busyAction !== null}
                         onClick={() => void handleEnable(item)}
                         title={t("settings.mcp.enable")}
                       >
@@ -491,6 +524,7 @@ const McpConfigCard = () => {
                               type="button"
                               variant="outline"
                               size="sm"
+                              disabled={busyAction !== null}
                               title={t("settings.mcp.revoke")}
                             />
                           }
@@ -506,6 +540,7 @@ const McpConfigCard = () => {
                               type="button"
                               variant="outline"
                               size="sm"
+                              disabled={busyAction !== null}
                               onClick={() => setRevokeConfirmId(null)}
                             >
                               {t("common.cancel")}
@@ -513,6 +548,8 @@ const McpConfigCard = () => {
                             <Button
                               type="button"
                               size="sm"
+                              loading={busyAction === `revoke:${item.id}`}
+                              disabled={busyAction !== null}
                               onClick={() => void handleRevoke(item)}
                             >
                               {t("common.confirm")}
@@ -533,6 +570,7 @@ const McpConfigCard = () => {
                             type="button"
                             variant="outline"
                             size="sm"
+                            disabled={busyAction !== null}
                             title={t("common.delete")}
                           />
                         }
@@ -548,6 +586,7 @@ const McpConfigCard = () => {
                             type="button"
                             variant="outline"
                             size="sm"
+                            disabled={busyAction !== null}
                             onClick={() => setDeleteConfirmId(null)}
                           >
                             {t("common.cancel")}
@@ -556,6 +595,8 @@ const McpConfigCard = () => {
                             type="button"
                             variant="destructive"
                             size="sm"
+                            loading={busyAction === `delete:${item.id}`}
+                            disabled={busyAction !== null}
                             onClick={() => void handleDelete(item)}
                           >
                             {t("common.delete")}
@@ -639,6 +680,8 @@ const McpConfigCard = () => {
                       type="button"
                       variant="outline"
                       size="sm"
+                      loading={busyAction === `revokeOAuth:${tok.id}`}
+                      disabled={busyAction !== null}
                       onClick={() => void handleRevokeOAuth(tok.id)}
                     >
                       <BanIcon className="size-3.5" />

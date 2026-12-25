@@ -364,7 +364,7 @@ const CreateInvoiceDialog = ({
             <Button type="button" variant="outline" onClick={handleClose}>
               {t("common.cancel")}
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" loading={submitting}>
               {submitting ? t("common.creating") : t("common.create")}
             </Button>
           </DialogFooter>

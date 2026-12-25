@@ -72,7 +72,7 @@ const DeleteMemberDialog = ({
           <Button
             variant="destructive"
             onClick={handleDelete}
-            disabled={deleting}
+            loading={deleting}
           >
             {deleting ? t("common.deleting") : t("common.delete")}
           </Button>

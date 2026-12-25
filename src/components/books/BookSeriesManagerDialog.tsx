@@ -226,7 +226,7 @@ const BookSeriesManagerDialog = ({
               <Button type="button" variant="outline" onClick={resetForm}>
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={submitting}>
+              <Button type="submit" loading={submitting}>
                 {submitting ? t("common.saving") : t("common.save")}
               </Button>
             </DialogFooter>

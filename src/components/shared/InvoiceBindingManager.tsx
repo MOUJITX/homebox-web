@@ -134,7 +134,8 @@ const InvoiceBindingManager = ({
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  disabled={unbinding === inv.id}
+                  loading={unbinding === inv.id}
+                  disabled={unbinding !== null}
                   onClick={() => void handleUnbind(inv.id)}
                   title="Unbind"
                 >

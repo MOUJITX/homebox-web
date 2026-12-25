@@ -81,7 +81,7 @@ const AiPromptDialog = ({
             >
               {t("common.cancel")}
             </Button>
-            <Button type="button" disabled={saving} onClick={handleSave}>
+            <Button type="button" loading={saving} onClick={handleSave}>
               {saving ? t("common.saving") : t("common.save")}
             </Button>
           </div>
