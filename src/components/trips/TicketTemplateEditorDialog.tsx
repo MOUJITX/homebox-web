@@ -381,8 +381,8 @@ export const TicketTemplateEditorDialog = ({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl data-open:zoom-in-100 data-closed:zoom-out-100">
-          <DialogHeader>
+        <DialogContent className="flex h-[90vh] max-h-[90vh] flex-col overflow-hidden sm:max-w-6xl data-open:zoom-in-100 data-closed:zoom-out-100">
+          <DialogHeader className="shrink-0">
             <DialogTitle>
               {template
                 ? t("trips.designer.editTitle")
@@ -393,9 +393,9 @@ export const TicketTemplateEditorDialog = ({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid min-h-0 flex-1 gap-6 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden">
             {/* Left: Visual Drag-and-Drop Canvas */}
-            <div className="flex flex-col gap-4 lg:col-span-7">
+            <div className="flex min-h-0 flex-col gap-4 lg:col-span-7 lg:overflow-y-auto lg:pr-1">
               <div className="grid grid-cols-3 gap-3">
                 <div className="grid gap-1">
                   <Label>{t("trips.designer.templateName")} *</Label>
@@ -606,7 +606,7 @@ export const TicketTemplateEditorDialog = ({
             </div>
 
             {/* Right: Element Inspector & Custom Fields */}
-            <div className="flex flex-col gap-4 lg:col-span-5">
+            <div className="flex min-h-0 flex-col gap-4 lg:col-span-5 lg:overflow-y-auto lg:pr-1">
               {selectedElement ? (
                 <div className="grid gap-3 rounded-lg border p-4">
                   <div className="flex items-center justify-between">
@@ -1584,7 +1584,7 @@ export const TicketTemplateEditorDialog = ({
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0">
             <Button
               type="button"
               variant="outline"
