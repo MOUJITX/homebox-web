@@ -1542,6 +1542,7 @@
       "layerUp": "Bring Forward",
       "layerDown": "Send Backward",
       "deleteElementConfirm": "Delete element \"{{name}}\"?",
+      "resetZoom": "Reset Zoom",
       "selectHint": "Select any element on the canvas to adjust position, size, font, color, or data binding.",
       "binding": "Binding / Text",
       "fontSize": "Font Size",

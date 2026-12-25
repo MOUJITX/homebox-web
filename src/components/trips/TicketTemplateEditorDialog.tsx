@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Rnd } from "react-rnd";
 import { toast } from "sonner";
 import {
   ImageIcon,
   PlusIcon,
+  RotateCcwIcon,
   TrashIcon,
   XIcon,
   MoveUpIcon,
@@ -65,6 +66,8 @@ const ASPECT_PRESETS = [
 ];
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 5;
 
 export const TicketTemplateEditorDialog = ({
   open,
@@ -72,6 +75,7 @@ export const TicketTemplateEditorDialog = ({
   template,
 }: TicketTemplateEditorDialogProps) => {
   const { t } = useTranslation();
+  const [viewportEl, setViewportEl] = useState<HTMLDivElement | null>(null);
   const [overlayEl, setOverlayEl] = useState<HTMLDivElement | null>(null);
 
   const [name, setName] = useState("");
@@ -89,8 +93,32 @@ export const TicketTemplateEditorDialog = ({
     width: number;
     height: number;
   } | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const zoomRef = useRef(zoom);
+  const panRef = useRef(pan);
+  const canvasSizeRef = useRef(canvasSize);
+  const lastTrackpadPanRef = useRef(0);
+  const panDragRef = useRef<{
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    button: number;
+    moved: boolean;
+  } | null>(null);
+  zoomRef.current = zoom;
+  panRef.current = pan;
+  canvasSizeRef.current = canvasSize;
+
   const [bgPickerOpen, setBgPickerOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+  const resetZoomAndPan = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
 
   useEffect(() => {
     setDeleteConfirmOpen(false);
@@ -105,8 +133,10 @@ export const TicketTemplateEditorDialog = ({
   useEffect(() => {
     if (!open) {
       setCanvasSize(null);
+      resetZoomAndPan();
       return;
     }
+    resetZoomAndPan();
     if (template) {
       setName(template.name);
       setTripType(template.tripType);
@@ -191,6 +221,10 @@ export const TicketTemplateEditorDialog = ({
   }, [open, template]);
 
   useEffect(() => {
+    resetZoomAndPan();
+  }, [aspectRatio, resetZoomAndPan]);
+
+  useEffect(() => {
     if (!overlayEl || !open) return;
     let rafId = 0;
     const syncSize = () => {
@@ -198,11 +232,12 @@ export const TicketTemplateEditorDialog = ({
       const height = overlayEl.clientHeight;
       if (width <= 0 || height <= 0) return;
       const rect = overlayEl.getBoundingClientRect();
+      const expectedScale = zoomRef.current;
       // Wait for any CSS transform scale animation to finish so react-rnd
-      // measures offsetFromParent at 1:1 scale on mount.
+      // measures offsetFromParent accurately on mount.
       if (
-        Math.abs(rect.width - width) > 1 ||
-        Math.abs(rect.height - height) > 1
+        Math.abs(rect.width - width * expectedScale) > 1.5 ||
+        Math.abs(rect.height - height * expectedScale) > 1.5
       ) {
         rafId = requestAnimationFrame(syncSize);
         return;
@@ -222,6 +257,157 @@ export const TicketTemplateEditorDialog = ({
       obs.disconnect();
     };
   }, [overlayEl, aspectRatio, open]);
+
+  const clampPan = useCallback(
+    (x: number, y: number, targetZoom: number) => {
+      if (targetZoom <= MIN_ZOOM) return { x: 0, y: 0 };
+      const baseW = canvasSizeRef.current?.width ?? viewportEl?.clientWidth ?? 560;
+      const baseH = canvasSizeRef.current?.height ?? viewportEl?.clientHeight ?? 280;
+      const maxX = (baseW * targetZoom) / 2;
+      const maxY = (baseH * targetZoom) / 2;
+      return {
+        x: Math.min(maxX, Math.max(-maxX, x)),
+        y: Math.min(maxY, Math.max(-maxY, y)),
+      };
+    },
+    [viewportEl],
+  );
+
+  useEffect(() => {
+    if (!viewportEl || !open) return;
+
+    const handleWheel = (e: WheelEvent) => {
+      const currentZoom = zoomRef.current;
+      const currentPan = panRef.current;
+      const now = Date.now();
+
+      // Trackpad pinch-to-zoom (ctrlKey/metaKey) always zooms.
+      // Otherwise: at MIN_ZOOM only zoom-in (deltaY < 0); when zoomed in,
+      // distinguish trackpad two-finger pan from discrete mouse wheel zoom.
+      const isPinchOrCtrlWheel = e.ctrlKey || e.metaKey;
+      const isTrackpadPan =
+        !isPinchOrCtrlWheel &&
+        currentZoom > MIN_ZOOM &&
+        (Math.abs(e.deltaX) > 0 ||
+          (e.deltaMode === 0 &&
+            (Math.abs(e.deltaY) < 40 || now - lastTrackpadPanRef.current < 200)));
+
+      if (isTrackpadPan) {
+        e.preventDefault();
+        lastTrackpadPanRef.current = now;
+        const nextPan = clampPan(
+          currentPan.x - e.deltaX,
+          currentPan.y - e.deltaY,
+          currentZoom,
+        );
+        panRef.current = nextPan;
+        setPan(nextPan);
+        return;
+      }
+
+      // Zoom gesture
+      e.preventDefault();
+      // Normalize wheel delta across mouse notches and trackpad pinch
+      const rawDelta =
+        e.deltaMode === 1
+          ? e.deltaY * 32
+          : e.deltaMode === 2
+            ? e.deltaY * 400
+            : e.deltaY;
+      const sensitivity = isPinchOrCtrlWheel ? 0.01 : 0.0018;
+      const factor = Math.exp(-rawDelta * sensitivity);
+      const nextZoom = Math.min(
+        MAX_ZOOM,
+        Math.max(MIN_ZOOM, Math.round(currentZoom * factor * 1000) / 1000),
+      );
+
+      if (Math.abs(nextZoom - currentZoom) < 0.001) return;
+
+      if (nextZoom <= MIN_ZOOM) {
+        zoomRef.current = MIN_ZOOM;
+        panRef.current = { x: 0, y: 0 };
+        setZoom(MIN_ZOOM);
+        setPan({ x: 0, y: 0 });
+        return;
+      }
+
+      const rect = viewportEl.getBoundingClientRect();
+      const cx = e.clientX - rect.left - rect.width / 2;
+      const cy = e.clientY - rect.top - rect.height / 2;
+      const ratio = nextZoom / currentZoom;
+      const nextPan = clampPan(
+        cx - (cx - currentPan.x) * ratio,
+        cy - (cy - currentPan.y) * ratio,
+        nextZoom,
+      );
+
+      zoomRef.current = nextZoom;
+      panRef.current = nextPan;
+      setZoom(nextZoom);
+      setPan(nextPan);
+    };
+
+    viewportEl.addEventListener("wheel", handleWheel, { passive: false });
+    return () => viewportEl.removeEventListener("wheel", handleWheel);
+  }, [viewportEl, open, clampPan]);
+
+  useEffect(() => {
+    if (!isPanning) return;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      const drag = panDragRef.current;
+      if (!drag) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) > 3) {
+        drag.moved = true;
+      }
+      if (!drag.moved) return;
+      const nextPan = clampPan(
+        drag.originX + dx,
+        drag.originY + dy,
+        zoomRef.current,
+      );
+      panRef.current = nextPan;
+      setPan(nextPan);
+    };
+
+    const handleMouseUp = () => {
+      const drag = panDragRef.current;
+      if (drag && !drag.moved && drag.button === 0) {
+        setSelectedId(null);
+      }
+      panDragRef.current = null;
+      setIsPanning(false);
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, [isPanning, clampPan]);
+
+  const handleViewportMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomRef.current <= MIN_ZOOM) {
+      if (e.button === 0) {
+        setSelectedId(null);
+      }
+      return;
+    }
+    if (e.button !== 0 && e.button !== 1) return;
+    e.preventDefault();
+    panDragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: panRef.current.x,
+      originY: panRef.current.y,
+      button: e.button,
+      moved: false,
+    };
+    setIsPanning(true);
+  };
 
   const selectedElement = useMemo(
     () => layout.elements.find((e) => e.id === selectedId) ?? null,
@@ -525,14 +711,26 @@ export const TicketTemplateEditorDialog = ({
 
               {/* Interactive Canvas */}
               <div
-                className="flex min-h-[280px] items-center justify-center rounded-lg border bg-muted/40 p-6"
-                onMouseDown={() => setSelectedId(null)}
+                ref={setViewportEl}
+                className={`relative flex min-h-[280px] select-none items-center justify-center overflow-hidden rounded-lg border bg-muted/40 p-6 ${
+                  isPanning
+                    ? "cursor-grabbing"
+                    : zoom > MIN_ZOOM
+                      ? "cursor-grab"
+                      : ""
+                }`}
+                onMouseDown={handleViewportMouseDown}
               >
                 <div
                   className="relative w-full"
                   style={{
                     maxWidth: aspectRatio < 0.8 ? "270px" : "560px",
                     aspectRatio: String(aspectRatio),
+                    transform:
+                      zoom > MIN_ZOOM
+                        ? `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`
+                        : undefined,
+                    transformOrigin: "center center",
                   }}
                 >
                   <TicketCardRenderer
@@ -562,9 +760,11 @@ export const TicketTemplateEditorDialog = ({
                           <Rnd
                             key={el.id}
                             bounds="parent"
+                            scale={zoom}
                             size={{ width: pxW, height: pxH }}
                             position={{ x: pxX, y: pxY }}
                             onMouseDown={(e) => {
+                              if (e.button === 1 && zoom > MIN_ZOOM) return;
                               e.stopPropagation();
                               if (document.activeElement instanceof HTMLElement) {
                                 document.activeElement.blur();
@@ -604,6 +804,25 @@ export const TicketTemplateEditorDialog = ({
                       })}
                   </div>
                 </div>
+
+                {zoom > MIN_ZOOM && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="absolute right-2.5 bottom-2.5 z-30 h-7 gap-1.5 bg-background/90 px-2.5 text-xs shadow-sm backdrop-blur-sm"
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      resetZoomAndPan();
+                    }}
+                  >
+                    <RotateCcwIcon className="size-3.5" />
+                    <span>
+                      {Math.round(zoom * 100)}% · {t("trips.designer.resetZoom")}
+                    </span>
+                  </Button>
+                )}
               </div>
 
               {/* Quick Insert Elements */}
