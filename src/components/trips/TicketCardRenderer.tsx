@@ -416,10 +416,8 @@ export const TicketCardRenderer = ({
           : "flex-start";
 
     const maxLines = el.maxLines ?? 1;
-    const multiLines =
-      maxLines > 1 && text.includes(",")
-        ? text.split(",").slice(0, maxLines)
-        : null;
+    const displayText =
+      maxLines > 1 && text.includes(",") ? text.replaceAll(",", "\n") : text;
     const hasBorder = Boolean(el.borderStyle && el.borderStyle !== "none");
     const hasBg = Boolean(el.backgroundColor);
     const baseW = layout.baseWidth || 400;
@@ -483,29 +481,20 @@ export const TicketCardRenderer = ({
             />
           </svg>
         )}
-        {multiLines ? (
-          <div className="relative z-10 flex w-full flex-col">
-            {multiLines.map((line, idx) => (
-              <span key={idx} className="block truncate">
-                {line || "\u00A0"}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span
-            className="relative z-10"
-            style={{
-              display: "-webkit-box",
-              WebkitLineClamp: maxLines,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-              whiteSpace: "pre-line",
-              width: "100%",
-            }}
-          >
-            {text}
-          </span>
-        )}
+        <span
+          className="relative z-10"
+          style={{
+            display: "-webkit-box",
+            WebkitLineClamp: maxLines,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+            whiteSpace: "pre-line",
+            wordBreak: "break-word",
+            width: "100%",
+          }}
+        >
+          {displayText}
+        </span>
       </div>
     );
   };
