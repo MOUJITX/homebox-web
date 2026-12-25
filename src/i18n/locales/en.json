@@ -512,7 +512,7 @@
       "totalAmount": "Total (incl. tax)",
       "remark": "Remark",
       "uploadFile": "Upload Invoice File",
-      "uploadHint": "Supports PDF, XML, OFD. Parsed data will pre-fill the form below.",
+      "uploadHint": "Supports PDF, XML, OFD, and common image formats (max 100MB). Parsed data will pre-fill the form below.",
       "parsing": "Parsing…"
     },
     "filters": {
@@ -545,6 +545,7 @@
       "updateFailed": "Failed to update invoice",
       "deleteFailed": "Failed to delete invoice",
       "parseFailed": "Failed to parse invoice file",
+      "fileTooLarge": "File size cannot exceed 100MB",
       "loadFailed": "Failed to load invoice details"
     }
   },
@@ -759,6 +760,12 @@
     "createReminder": "New Reminder",
     "noInvoices": "No bound invoices",
     "parsePaste": "Paste & Parse",
+    "parseImage": "Scan Images",
+    "parseImageSuccess": "Medical record images parsed; they will be saved as attachments.",
+    "parseImageLimitExceeded": "Up to {{max}} medical record images can be uploaded at once",
+    "parseImageTooLarge": "File \"{{name}}\" exceeds the 100MB size limit",
+    "pendingAttachments": "Will be saved as attachments ({{count}})",
+    "parseFailed": "Failed to parse medical record",
     "parse": "Parse",
     "parseHint": "Paste medical record text (appointment slip, medical summary, etc.) and AI will parse the fields automatically.",
     "parsePlaceholder": "Paste text content here...",
@@ -803,7 +810,7 @@
     },
     "ai": {
       "title": "AI Configuration",
-      "description": "Configure AI service for invoice parsing. Changes take effect immediately.",
+      "description": "Configure AI service for invoice, medical record, and trip parsing. Changes take effect immediately.",
       "fields": {
         "model": "AI Model",
         "systemPrompt": "System Prompt (Invoice)",
@@ -823,6 +830,8 @@
       "promptDialogDescription": "Customize the AI extraction prompt for this module. Leave empty and save to restore the built-in default.",
       "resetDefaultPrompt": "Reset to Default",
       "testSuccess": "AI connection successful",
+      "testSuccessVision": "AI connection successful (vision supported)",
+      "testSuccessNoVision": "AI connection successful, but vision is not supported ({{message}})",
       "testFailed": "AI connection failed: {{message}}",
       "models": {
         "title": "AI Model Management",
@@ -1428,13 +1437,15 @@
     "updateSuccess": "Trip updated successfully",
     "deleteConfirm": "Delete this trip record?",
     "deleteSuccess": "Trip deleted",
-    "importFile": "Import OFD/PDF",
+    "importFile": "Import File / Image",
     "importText": "AI Parse Text",
-    "importHint": "Direct XBRL extraction for railway/air OFD e-tickets, or AI extraction for PDF/SMS",
+    "importHint": "Supports OFD/PDF/XML or images (uploaded images will be saved as trip pictures, max 100MB)",
     "importTextPlaceholder": "Paste 12306 or airline itinerary text...",
     "parseNow": "Parse Now",
     "parseSuccess": "Trip parsed successfully. Please review before saving.",
     "parseFailed": "Parsing failed. Please fill manually.",
+    "fileTooLarge": "File size cannot exceed 100MB",
+    "pendingPictures": "Will be saved as trip pictures ({{count}}):",
     "trainExtraTitle": "Train Ticket Details",
     "flightExtraTitle": "Boarding Pass Details",
     "customExtraTitle": "Custom Template Fields",

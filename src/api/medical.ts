@@ -72,6 +72,7 @@ export interface CreateVisitRecordRequest {
   department?: string;
   dischargeDate?: string;
   dischargeDept?: string;
+  attachmentFileIds?: number[];
 }
 
 export interface UpdateVisitRecordRequest {
@@ -89,6 +90,13 @@ export interface UpdateVisitRecordRequest {
   dischargeDept?: string;
 }
 
+export interface UploadedVisitParseFile {
+  fileId: number;
+  originalFilename: string;
+  fileUrl: string;
+  contentType: string;
+}
+
 export interface VisitRecordParseResult {
   patientName: string | null;
   patientAge: number | null;
@@ -101,6 +109,8 @@ export interface VisitRecordParseResult {
   department: string | null;
   dischargeDate: string | null;
   dischargeDept: string | null;
+  uploadedFiles?: UploadedVisitParseFile[] | null;
+  parseError?: string | null;
 }
 
 export const getVisitRecords = (params: GetVisitRecordsParams = {}) =>
@@ -123,6 +133,17 @@ export const deleteVisitRecord = (id: number) =>
 
 export const parseVisitRecord = (text: string) =>
   axios.post<VisitRecordParseResult>("/visit-records/parse", { text });
+
+export const parseVisitRecordImages = (files: File[]) => {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append("files", file);
+  }
+  return axios.post<VisitRecordParseResult>(
+    "/visit-records/parse-images",
+    formData,
+  );
+};
 
 // ──────────────────────── Examination ────────────────────────
 

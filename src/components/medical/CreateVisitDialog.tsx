@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ImageUpIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/error";
 import {
   Dialog,
   DialogContent,
@@ -18,14 +21,19 @@ import {
 } from "@/components/ui/select";
 import {
   createVisitRecord,
+  parseVisitRecordImages,
   updateVisitRecord,
   type CreateVisitRecordRequest,
+  type UploadedVisitParseFile,
   type VisitRecord,
   type VisitType,
   type Gender,
 } from "@/api/medical";
 import type { MedicalInstitution } from "@/api/institutions";
 import PasteVisitTextDialog from "./PasteVisitTextDialog";
+
+const MAX_VISIT_PARSE_IMAGES = 5;
+const MAX_UPLOAD_SIZE_BYTES = 100 * 1024 * 1024;
 
 interface Props {
   open: boolean;
@@ -57,8 +65,13 @@ const CreateVisitDialog = ({
   const [department, setDepartment] = useState("");
   const [dischargeDate, setDischargeDate] = useState("");
   const [dischargeDept, setDischargeDept] = useState("");
+  const [pendingAttachments, setPendingAttachments] = useState<
+    UploadedVisitParseFile[]
+  >([]);
+  const [parsingImages, setParsingImages] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [parseOpen, setParseOpen] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
     setPatientName("");
@@ -73,6 +86,7 @@ const CreateVisitDialog = ({
     setDepartment("");
     setDischargeDate("");
     setDischargeDept("");
+    setPendingAttachments([]);
   };
 
   useEffect(() => {
@@ -92,6 +106,7 @@ const CreateVisitDialog = ({
         setDepartment(initialData.department ?? "");
         setDischargeDate(initialData.dischargeDate ?? "");
         setDischargeDept(initialData.dischargeDept ?? "");
+        setPendingAttachments([]);
       } else {
         resetForm();
       }
@@ -113,6 +128,54 @@ const CreateVisitDialog = ({
     if (result.dischargeDept) setDischargeDept(result.dischargeDept as string);
   };
 
+  const handleImageUploadParse = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const fileList = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = "";
+    if (fileList.length === 0) return;
+
+    if (fileList.length > MAX_VISIT_PARSE_IMAGES) {
+      toast.error(
+        t("medical.parseImageLimitExceeded", { max: MAX_VISIT_PARSE_IMAGES }),
+      );
+      return;
+    }
+    for (const f of fileList) {
+      if (f.size > MAX_UPLOAD_SIZE_BYTES) {
+        toast.error(t("medical.parseImageTooLarge", { name: f.name }));
+        return;
+      }
+    }
+
+    setParsingImages(true);
+    try {
+      const { data } = await parseVisitRecordImages(fileList);
+      applyParseResult(data as unknown as Record<string, unknown>);
+      if (data.uploadedFiles && data.uploadedFiles.length > 0) {
+        setPendingAttachments((prev) => {
+          const existing = new Set(prev.map((p) => p.fileId));
+          const merged = [...prev];
+          for (const item of data.uploadedFiles ?? []) {
+            if (!existing.has(item.fileId)) {
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
+      }
+      if (data.parseError) {
+        toast.warning(data.parseError);
+      } else {
+        toast.success(t("medical.parseImageSuccess"));
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("medical.parseFailed"));
+    } finally {
+      setParsingImages(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!patientName.trim() || !visitDate || !institutionId) return;
     setSubmitting(true);
@@ -131,6 +194,9 @@ const CreateVisitDialog = ({
       if (department) data.department = department;
       if (dischargeDate) data.dischargeDate = dischargeDate;
       if (dischargeDept) data.dischargeDept = dischargeDept;
+      if (!isEdit && pendingAttachments.length > 0) {
+        data.attachmentFileIds = pendingAttachments.map((f) => f.fileId);
+      }
 
       if (isEdit && initialData) {
         await updateVisitRecord(initialData.id, data);
@@ -158,21 +224,87 @@ const CreateVisitDialog = ({
       >
         <DialogContent showCloseButton={false} className="sm:max-w-lg">
           <DialogHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <DialogTitle>
                 {isEdit ? t("medical.edit") : t("medical.create")}
               </DialogTitle>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setParseOpen(true)}
-              >
-                {t("medical.parsePaste")}
-              </Button>
+              <div className="flex items-center gap-1.5">
+                {!isEdit && (
+                  <>
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,image/bmp,image/gif"
+                      className="hidden"
+                      onChange={handleImageUploadParse}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      loading={parsingImages}
+                      onClick={() => imageInputRef.current?.click()}
+                    >
+                      {!parsingImages && (
+                        <ImageUpIcon className="mr-1 size-3.5" />
+                      )}
+                      {t("medical.parseImage")}
+                    </Button>
+                  </>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={parsingImages}
+                  onClick={() => setParseOpen(true)}
+                >
+                  {t("medical.parsePaste")}
+                </Button>
+              </div>
             </div>
           </DialogHeader>
 
           <div className="flex flex-col gap-3 max-h-[60vh] overflow-y-auto p-0.5">
+            {!isEdit && pendingAttachments.length > 0 && (
+              <div className="rounded-md border bg-muted/30 p-2.5">
+                <div className="mb-2 text-xs font-medium text-muted-foreground">
+                  {t("medical.pendingAttachments", {
+                    count: pendingAttachments.length,
+                  })}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {pendingAttachments.map((file) => (
+                    <div
+                      key={file.fileId}
+                      className="group relative flex items-center gap-1.5 rounded border bg-background p-1 pr-6"
+                    >
+                      <img
+                        src={file.fileUrl}
+                        alt={file.originalFilename}
+                        className="size-8 rounded object-cover"
+                      />
+                      <span className="max-w-28 truncate text-xs">
+                        {file.originalFilename}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingAttachments((prev) =>
+                            prev.filter((p) => p.fileId !== file.fileId),
+                          )
+                        }
+                        className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        title={t("common.delete")}
+                      >
+                        <XIcon className="size-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="grid grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium">

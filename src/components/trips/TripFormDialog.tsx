@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { FileUpIcon, SparklesIcon, LoaderIcon } from "lucide-react";
+import { FileUpIcon, SparklesIcon, LoaderIcon, XIcon } from "lucide-react";
 import {
   parseTripFile,
   parseTripText,
@@ -98,6 +98,9 @@ export const TripFormDialog = ({
   const [remark, setRemark] = useState("");
   const [extra, setExtra] = useState<Record<string, unknown>>({});
   const [sourceInvoiceId, setSourceInvoiceId] = useState<number | null>(null);
+  const [pendingPictures, setPendingPictures] = useState<
+    Array<{ fileId: number; url: string; filename: string }>
+  >([]);
 
   const [parsing, setParsing] = useState(false);
   const [showTextImport, setShowTextImport] = useState(false);
@@ -151,6 +154,20 @@ export const TripFormDialog = ({
     if (res.sourceInvoiceId != null) {
       setSourceInvoiceId(res.sourceInvoiceId);
     }
+    if (res.pictureFileId != null && res.pictureUrl) {
+      setPendingPictures((prev) =>
+        prev.some((p) => p.fileId === res.pictureFileId)
+          ? prev
+          : [
+              ...prev,
+              {
+                fileId: res.pictureFileId!,
+                url: res.pictureUrl!,
+                filename: res.pictureOriginalFilename || "trip-image",
+              },
+            ],
+      );
+    }
   };
 
   useEffect(() => {
@@ -175,6 +192,7 @@ export const TripFormDialog = ({
       setRemark(editTrip.remark ?? "");
       setExtra(parseExtraData(editTrip.extraData));
       setSourceInvoiceId(null);
+      setPendingPictures([]);
     } else {
       const now = new Date();
       const defaultDt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}T09:00`;
@@ -199,6 +217,7 @@ export const TripFormDialog = ({
         cardTip: "买票请到12306 发货请到95306,中国铁路祝您旅途愉快",
       });
       setSourceInvoiceId(null);
+      setPendingPictures([]);
       if (initialParseResult) {
         applyParseResult(initialParseResult);
       }
@@ -259,11 +278,19 @@ export const TripFormDialog = ({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (file.size > 100 * 1024 * 1024) {
+      toast.error(t("trips.fileTooLarge"));
+      return;
+    }
     setParsing(true);
     try {
       const { data } = await parseTripFile(file);
       applyParseResult(data);
-      toast.success(t("trips.parseSuccess"));
+      if (data.parseError) {
+        toast.warning(data.parseError);
+      } else {
+        toast.success(t("trips.parseSuccess"));
+      }
     } catch (err) {
       toast.error(getErrorMessage(err) ?? t("trips.parseFailed"));
     } finally {
@@ -276,6 +303,10 @@ export const TripFormDialog = ({
     setParsing(true);
     try {
       const { data } = await parseTripText(importText.trim());
+      if (data.parseError) {
+        toast.warning(data.parseError);
+        return;
+      }
       applyParseResult(data);
       setShowTextImport(false);
       toast.success(t("trips.parseSuccess"));
@@ -349,6 +380,10 @@ export const TripFormDialog = ({
       remark: remark.trim() || null,
       extraData: JSON.stringify(extra),
       invoiceId: !editTrip ? sourceInvoiceId : undefined,
+      pictureFileIds:
+        !editTrip && pendingPictures.length > 0
+          ? pendingPictures.map((p) => p.fileId)
+          : undefined,
     };
 
     try {
@@ -382,7 +417,7 @@ export const TripFormDialog = ({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".ofd,.pdf,.xml"
+              accept=".ofd,.pdf,.xml,image/jpeg,image/png,image/webp,image/bmp,image/gif"
               className="hidden"
               onChange={handleFileUploadParse}
             />
@@ -413,6 +448,42 @@ export const TripFormDialog = ({
             <span className="text-xs text-muted-foreground">
               {t("trips.importHint")}
             </span>
+            {pendingPictures.length > 0 && (
+              <div className="mt-1 flex w-full flex-wrap items-center gap-2 border-t pt-2">
+                <span className="text-xs text-muted-foreground">
+                  {t("trips.pendingPictures", {
+                    count: pendingPictures.length,
+                  })}
+                </span>
+                {pendingPictures.map((pic) => (
+                  <div
+                    key={pic.fileId}
+                    className="relative flex items-center gap-1.5 rounded border bg-background p-1 pr-6"
+                  >
+                    <img
+                      src={pic.url}
+                      alt={pic.filename}
+                      className="size-7 rounded object-cover"
+                    />
+                    <span className="max-w-32 truncate text-xs">
+                      {pic.filename}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingPictures((prev) =>
+                          prev.filter((p) => p.fileId !== pic.fileId),
+                        )
+                      }
+                      className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      title={t("common.delete")}
+                    >
+                      <XIcon className="size-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             {showTextImport && (
               <div className="mt-2 flex w-full flex-col gap-2">
                 <textarea

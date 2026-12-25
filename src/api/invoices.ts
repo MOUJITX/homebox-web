@@ -47,6 +47,7 @@ export interface InvoiceDetail extends Invoice {
   fileId: number | null;
   fileUrl: string | null;
   fileOriginalFilename: string | null;
+  fileContentType?: string | null;
   fileSize: number | null;
   previewImage: string | null;
   attachments: InvoiceAttachment[];
@@ -127,7 +128,10 @@ export interface InvoiceParseResult {
   totalAmount: number | null;
   remark: string | null;
   fileId: number | null;
+  fileUrl?: string | null;
+  fileContentType?: string | null;
   previewImage: string | null;
+  parseError?: string | null;
 }
 
 export interface Page<T> {

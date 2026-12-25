@@ -340,7 +340,7 @@
       "totalAmount": "价税合计",
       "remark": "备注",
       "uploadFile": "上传发票文件",
-      "uploadHint": "支持 PDF、XML、OFD 格式，解析结果将自动填入下方表单。",
+      "uploadHint": "支持 PDF、XML、OFD 及常见图片格式（单文件不超过 100MB），解析结果将自动填入下方表单。",
       "parsing": "解析中…"
     },
     "filters": {
@@ -373,6 +373,7 @@
       "updateFailed": "更新发票失败",
       "deleteFailed": "删除发票失败",
       "parseFailed": "解析发票文件失败",
+      "fileTooLarge": "文件大小不能超过 100MB",
       "loadFailed": "加载发票详情失败"
     }
   },
@@ -932,6 +933,12 @@
     "createReminder": "新建提醒",
     "noInvoices": "暂无绑定发票",
     "parsePaste": "粘贴解析",
+    "parseImage": "图片识别",
+    "parseImageSuccess": "病历图片识别成功，保存时将自动关联为附件",
+    "parseImageLimitExceeded": "单次最多支持上传 {{max}} 张病历图片",
+    "parseImageTooLarge": "文件「{{name}}」超过 100MB 大小限制",
+    "pendingAttachments": "保存时将自动作为附件归档（{{count}} 张）",
+    "parseFailed": "病历信息解析失败",
     "parse": "解析",
     "parseHint": "粘贴就诊相关的文本内容（挂号单、病历摘要等），AI 将自动解析并填充到对应字段。",
     "parsePlaceholder": "在此粘贴文本内容...",
@@ -976,7 +983,7 @@
     },
     "ai": {
       "title": "AI 配置",
-      "description": "配置 AI 服务用于发票解析。更改立即生效。",
+      "description": "配置 AI 服务用于发票、病历与行程解析。更改立即生效。",
       "fields": {
         "model": "AI 模型",
         "systemPrompt": "系统提示词（发票）",
@@ -996,6 +1003,8 @@
       "promptDialogDescription": "自定义该模块的 AI 解析提示词，留空保存即可恢复系统默认提示词。",
       "resetDefaultPrompt": "恢复默认",
       "testSuccess": "AI 连接成功",
+      "testSuccessVision": "AI 连接成功（支持图片识别）",
+      "testSuccessNoVision": "AI 连接成功，但当前模型不支持图片识别（{{message}}）",
       "testFailed": "AI 连接失败：{{message}}",
       "models": {
         "title": "AI 模型管理",
@@ -1428,13 +1437,15 @@
     "updateSuccess": "行程更新成功",
     "deleteConfirm": "确定要删除这条行程记录吗？",
     "deleteSuccess": "行程已删除",
-    "importFile": "导入 OFD/PDF 解析",
+    "importFile": "导入文件/图片解析",
     "importText": "粘贴文本 AI 解析",
-    "importHint": "支持铁路/航空电子客票 OFD 直读，或 PDF/短信文本 AI 提取",
+    "importHint": "支持 OFD/PDF/XML 或图片（图片保存时将自动归入行程图片），单文件不超过 100MB",
     "importTextPlaceholder": "粘贴 12306 或航旅纵横行程短信、订单信息...",
     "parseNow": "开始解析",
     "parseSuccess": "行程信息解析成功，请核对后保存",
     "parseFailed": "解析失败，请手动填写",
+    "fileTooLarge": "文件大小不能超过 100MB",
+    "pendingPictures": "保存时将自动记入行程图片（{{count}} 张）：",
     "trainExtraTitle": "铁路车票扩展信息",
     "flightExtraTitle": "登机牌扩展信息",
     "customExtraTitle": "自定义模板字段",

@@ -23,6 +23,8 @@ export interface SystemConfigGroupResponse {
 export interface TestConnectionResponse {
   success: boolean;
   message: string;
+  visionSupported?: boolean | null;
+  visionMessage?: string | null;
 }
 
 export interface SystemVersionResponse {

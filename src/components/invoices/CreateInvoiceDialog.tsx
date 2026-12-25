@@ -58,6 +58,7 @@ const CreateInvoiceDialog = ({
   const [remark, setRemark] = useState("");
   const [fileId, setFileId] = useState<number | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
@@ -79,6 +80,7 @@ const CreateInvoiceDialog = ({
     setRemark("");
     setFileId(null);
     setPreviewImage(null);
+    setPreviewUrl(null);
     setError("");
   };
 
@@ -102,12 +104,29 @@ const CreateInvoiceDialog = ({
     if (result.totalAmount != null) setTotalAmount(String(result.totalAmount));
     if (result.remark) setRemark(result.remark);
     if (result.fileId) setFileId(result.fileId);
-    if (result.previewImage) setPreviewImage(result.previewImage);
+    if (result.previewImage) {
+      setPreviewImage(result.previewImage);
+      setPreviewUrl(`data:image/png;base64,${result.previewImage}`);
+    } else if (
+      result.fileUrl &&
+      result.fileContentType?.toLowerCase().startsWith("image/")
+    ) {
+      setPreviewImage(null);
+      setPreviewUrl(result.fileUrl);
+    }
+    if (result.parseError) {
+      setError(result.parseError);
+    }
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 100 * 1024 * 1024) {
+      setError(t("invoices.errors.fileTooLarge"));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     setParsing(true);
     resetForm();
     try {
@@ -172,7 +191,7 @@ const CreateInvoiceDialog = ({
               <Input
                 ref={fileInputRef}
                 type="file"
-                accept=".pdf,.xml,.ofd"
+                accept=".pdf,.xml,.ofd,image/jpeg,image/png,image/webp,image/bmp,image/gif"
                 onChange={handleFileUpload}
                 disabled={parsing}
                 className="flex-1"
@@ -188,11 +207,11 @@ const CreateInvoiceDialog = ({
             </p>
           </div>
 
-          {previewImage && (
+          {previewUrl && (
             <div className="grid gap-2">
               <Label>{t("invoices.detail.preview")}</Label>
               <img
-                src={`data:image/png;base64,${previewImage}`}
+                src={previewUrl}
                 alt={t("invoices.detail.preview")}
                 className="w-full rounded border"
               />

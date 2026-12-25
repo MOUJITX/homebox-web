@@ -8,6 +8,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/lib/error";
 import { parseVisitRecord } from "@/api/medical";
 
 interface Props {
@@ -26,11 +28,15 @@ const PasteVisitTextDialog = ({ open, onClose, onApply }: Props) => {
     setParsing(true);
     try {
       const { data } = await parseVisitRecord(text.trim());
+      if (data?.parseError) {
+        toast.error(data.parseError);
+        return;
+      }
       if (data) {
         onApply(data as unknown as Record<string, unknown>);
       }
-    } catch {
-      // handled by interceptor
+    } catch (err) {
+      toast.error(getErrorMessage(err) ?? t("medical.parseFailed"));
     } finally {
       setParsing(false);
     }
@@ -64,8 +70,12 @@ const PasteVisitTextDialog = ({ open, onClose, onApply }: Props) => {
           <Button variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={handleParse} disabled={parsing || !text.trim()}>
-            {parsing ? t("common.loading") : t("medical.parse")}
+          <Button
+            onClick={handleParse}
+            loading={parsing}
+            disabled={!text.trim()}
+          >
+            {t("medical.parse")}
           </Button>
         </DialogFooter>
       </DialogContent>

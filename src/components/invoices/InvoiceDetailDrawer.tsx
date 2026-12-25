@@ -149,6 +149,9 @@ const InvoiceDetailDrawer = ({
     setGeneratingTrip(true);
     try {
       const { data } = await parseTripFromInvoice(invoice.id);
+      if (data.parseError) {
+        toast.warning(data.parseError);
+      }
       setTripParseResult(data);
       setTripFormOpen(true);
     } catch (err) {
@@ -466,23 +469,34 @@ const InvoiceDetailDrawer = ({
               </div>
             )}
 
-            {invoice.previewImage && (
-              <div className="grid gap-2">
-                <h4 className="text-sm font-medium">
-                  {t("invoices.detail.preview")}
-                </h4>
-                <img
-                  src={`data:image/png;base64,${invoice.previewImage}`}
-                  alt={t("invoices.detail.preview")}
-                  className="w-full rounded border cursor-pointer hover:opacity-90 transition-opacity"
-                  onClick={() =>
-                    setPreviewUrl(
-                      `data:image/png;base64,${invoice.previewImage}`,
-                    )
-                  }
-                />
-              </div>
-            )}
+            {(() => {
+              const previewSrc = invoice.previewImage
+                ? `data:image/png;base64,${invoice.previewImage}`
+                : invoice.fileUrl &&
+                    (invoice.fileContentType
+                      ?.toLowerCase()
+                      .startsWith("image/") ||
+                      /\.(jpe?g|png|webp|bmp|gif)$/i.test(
+                        invoice.fileOriginalFilename ?? "",
+                      ))
+                  ? invoice.fileUrl
+                  : null;
+              return (
+                previewSrc && (
+                  <div className="grid gap-2">
+                    <h4 className="text-sm font-medium">
+                      {t("invoices.detail.preview")}
+                    </h4>
+                    <img
+                      src={previewSrc}
+                      alt={t("invoices.detail.preview")}
+                      className="w-full rounded border cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => setPreviewUrl(previewSrc)}
+                    />
+                  </div>
+                )
+              );
+            })()}
 
             <AttachmentManager
               attachments={[

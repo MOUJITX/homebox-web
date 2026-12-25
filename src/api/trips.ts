@@ -202,6 +202,10 @@ export interface TripParseResult {
   remark: string | null;
   extraData: string | null;
   sourceInvoiceId: number | null;
+  pictureFileId?: number | null;
+  pictureUrl?: string | null;
+  pictureOriginalFilename?: string | null;
+  parseError?: string | null;
 }
 
 export interface TripListParams {
@@ -235,9 +239,10 @@ export interface CreateTripPayload {
   remark?: string | null;
   extraData?: string | null;
   invoiceId?: number | null;
+  pictureFileIds?: number[];
 }
 
-export type UpdateTripPayload = Partial<Omit<CreateTripPayload, "invoiceId">>;
+export type UpdateTripPayload = Partial<Omit<CreateTripPayload, "invoiceId" | "pictureFileIds">>;
 
 export interface CreateTicketTemplatePayload {
   name: string;

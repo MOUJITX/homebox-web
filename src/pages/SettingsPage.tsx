@@ -278,7 +278,17 @@ const AiConfigCard = () => {
     try {
       const { data } = await testAiConnection();
       if (data.success) {
-        toast.success(t("settings.ai.testSuccess"));
+        if (data.visionSupported === true) {
+          toast.success(t("settings.ai.testSuccessVision"));
+        } else if (data.visionSupported === false) {
+          toast.warning(
+            t("settings.ai.testSuccessNoVision", {
+              message: data.visionMessage ?? "",
+            }),
+          );
+        } else {
+          toast.success(t("settings.ai.testSuccess"));
+        }
       } else {
         toast.error(t("settings.ai.testFailed", { message: data.message }));
       }

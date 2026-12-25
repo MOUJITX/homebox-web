@@ -123,16 +123,29 @@ const EditInvoiceDialog = ({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4">
-          {invoice.previewImage && (
-            <div className="grid gap-2">
-              <Label>{t("invoices.detail.preview")}</Label>
-              <img
-                src={`data:image/png;base64,${invoice.previewImage}`}
-                alt={t("invoices.detail.preview")}
-                className="w-full rounded border"
-              />
-            </div>
-          )}
+          {(() => {
+            const previewSrc = invoice.previewImage
+              ? `data:image/png;base64,${invoice.previewImage}`
+              : invoice.fileUrl &&
+                  (invoice.fileContentType?.toLowerCase().startsWith("image/") ||
+                    /\.(jpe?g|png|webp|bmp|gif)$/i.test(
+                      invoice.fileOriginalFilename ?? "",
+                    ))
+                ? invoice.fileUrl
+                : null;
+            return (
+              previewSrc && (
+                <div className="grid gap-2">
+                  <Label>{t("invoices.detail.preview")}</Label>
+                  <img
+                    src={previewSrc}
+                    alt={t("invoices.detail.preview")}
+                    className="w-full rounded border"
+                  />
+                </div>
+              )
+            );
+          })()}
 
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
