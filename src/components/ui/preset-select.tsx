@@ -33,9 +33,14 @@ const PresetSelect = ({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [navigatedByArrow, setNavigatedByArrow] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const suppressFocusOpenRef = useRef(false);
 
   const normalizedOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -70,6 +75,8 @@ const PresetSelect = ({
   const exactMatch = normalizedOptions.some(
     (o) => o.value.toLowerCase() === trimmedSearch.toLowerCase(),
   );
+  const showCustomOption = Boolean(allowCreate && trimmedSearch && !exactMatch);
+  const totalSelectable = filtered.length + (showCustomOption ? 1 : 0);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -85,10 +92,54 @@ const PresetSelect = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const selectValue = (nextVal: string) => {
-    onChange(nextVal);
-    setSearch("");
+  useEffect(() => {
+    if (!open) return;
+    setActiveIndex(totalSelectable > 0 ? 0 : -1);
+    setNavigatedByArrow(false);
+  }, [open, search, totalSelectable]);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+
+  const closeAndFocusTrigger = () => {
+    suppressFocusOpenRef.current = true;
     setOpen(false);
+    setSearch("");
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus();
+    });
+  };
+
+  const selectValue = (nextVal: string, restoreFocus = false) => {
+    onChange(nextVal);
+    if (restoreFocus) {
+      closeAndFocusTrigger();
+    } else {
+      setSearch("");
+      setOpen(false);
+    }
+  };
+
+  const selectActiveOption = () => {
+    if (activeIndex >= 0 && activeIndex < filtered.length) {
+      selectValue(filtered[activeIndex].value, true);
+      return true;
+    }
+    if (showCustomOption && activeIndex === filtered.length) {
+      selectValue(trimmedSearch, true);
+      return true;
+    }
+    if (filtered.length === 1) {
+      selectValue(filtered[0].value, true);
+      return true;
+    }
+    if (allowCreate && trimmedSearch) {
+      selectValue(trimmedSearch, true);
+      return true;
+    }
+    return false;
   };
 
   const handleConfirmCreate = () => {
@@ -101,44 +152,105 @@ const PresetSelect = ({
 
   return (
     <div className="flex w-full min-w-0 items-center gap-1">
-      <div ref={containerRef} className="relative min-w-0 flex-1">
+      <div
+        ref={containerRef}
+        className="relative min-w-0 flex-1"
+        onBlur={(e) => {
+          if (
+            open &&
+            !containerRef.current?.contains(e.relatedTarget as Node | null)
+          ) {
+            setOpen(false);
+            setSearch("");
+          }
+        }}
+      >
         {open ? (
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setNavigatedByArrow(false);
+              }}
               placeholder={displayText || placeholder}
               className="h-8 pl-7 pr-7 text-sm"
               autoFocus
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
                 if (e.key === "Escape") {
-                  setOpen(false);
-                  setSearch("");
+                  e.preventDefault();
+                  e.stopPropagation();
+                  closeAndFocusTrigger();
+                  return;
+                }
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  if (totalSelectable > 0) {
+                    setNavigatedByArrow(true);
+                    setActiveIndex((prev) =>
+                      prev < 0 ? 0 : (prev + 1) % totalSelectable,
+                    );
+                  }
+                  return;
+                }
+                if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  if (totalSelectable > 0) {
+                    setNavigatedByArrow(true);
+                    setActiveIndex((prev) =>
+                      prev <= 0 ? totalSelectable - 1 : prev - 1,
+                    );
+                  }
+                  return;
                 }
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  if (filtered.length === 1) {
-                    selectValue(filtered[0].value);
-                  } else if (allowCreate && trimmedSearch) {
-                    selectValue(trimmedSearch);
-                  }
+                  selectActiveOption();
+                  return;
+                }
+                if (e.key === " " && (navigatedByArrow || search === "")) {
+                  e.preventDefault();
+                  selectActiveOption();
                 }
               }}
             />
             <ChevronDownIcon
               className="absolute right-2 top-1/2 size-3.5 -translate-y-1/2 cursor-pointer text-muted-foreground"
-              onClick={() => {
-                setOpen(false);
-                setSearch("");
-              }}
+              onClick={() => closeAndFocusTrigger()}
             />
           </div>
         ) : (
           <button
+            ref={triggerRef}
             type="button"
-            className="flex h-8 w-full min-w-0 items-center justify-between gap-1 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none hover:bg-accent/50"
+            className="flex h-8 w-full min-w-0 items-center justify-between gap-1 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             onClick={() => setOpen(true)}
+            onFocus={() => {
+              if (suppressFocusOpenRef.current) {
+                suppressFocusOpenRef.current = false;
+                return;
+              }
+              setOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (
+                e.key === "ArrowDown" ||
+                e.key === "ArrowUp" ||
+                e.key === "Enter" ||
+                e.key === " "
+              ) {
+                e.preventDefault();
+                setOpen(true);
+              } else if (
+                (e.key === "Backspace" || e.key === "Delete") &&
+                value
+              ) {
+                e.preventDefault();
+                onChange("");
+              }
+            }}
           >
             <span
               className={
@@ -162,38 +274,66 @@ const PresetSelect = ({
         )}
 
         {open && (
-          <div className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-md ring-1 ring-foreground/10">
-            {filtered.length === 0 && !(allowCreate && trimmedSearch) ? (
+          <div
+            role="listbox"
+            className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-md ring-1 ring-foreground/10"
+          >
+            {filtered.length === 0 && !showCustomOption ? (
               <div className="px-2 py-2 text-center text-xs text-muted-foreground">
                 {emptyMessage ?? t("common.noResults")}
               </div>
             ) : (
               <>
-                {filtered.map((opt) => (
+                {filtered.map((opt, index) => {
+                  const isActive = index === activeIndex;
+                  return (
+                    <button
+                      key={opt.value}
+                      ref={(el) => {
+                        optionRefs.current[index] = el;
+                      }}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      tabIndex={-1}
+                      className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left outline-none ${
+                        isActive
+                          ? "bg-accent text-accent-foreground"
+                          : "hover:bg-accent hover:text-accent-foreground"
+                      }`}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selectValue(opt.value, true);
+                      }}
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {opt.tag && (
+                        <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                          {opt.tag}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {showCustomOption && (
                   <button
-                    key={opt.value}
-                    type="button"
-                    className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left outline-none hover:bg-accent hover:text-accent-foreground"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      selectValue(opt.value);
+                    ref={(el) => {
+                      optionRefs.current[filtered.length] = el;
                     }}
-                  >
-                    <span className="truncate">{opt.label}</span>
-                    {opt.tag && (
-                      <span className="shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
-                        {opt.tag}
-                      </span>
-                    )}
-                  </button>
-                ))}
-                {allowCreate && trimmedSearch && !exactMatch && (
-                  <button
                     type="button"
-                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-primary outline-none hover:bg-accent"
+                    role="option"
+                    aria-selected={activeIndex === filtered.length}
+                    tabIndex={-1}
+                    className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-xs text-primary outline-none ${
+                      activeIndex === filtered.length
+                        ? "bg-accent"
+                        : "hover:bg-accent"
+                    }`}
+                    onMouseEnter={() => setActiveIndex(filtered.length)}
                     onMouseDown={(e) => {
                       e.preventDefault();
-                      selectValue(trimmedSearch);
+                      selectValue(trimmedSearch, true);
                     }}
                   >
                     <PlusIcon className="size-3.5 shrink-0" />

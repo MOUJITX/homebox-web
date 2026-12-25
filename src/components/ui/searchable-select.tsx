@@ -29,14 +29,21 @@ const SearchableSelect = ({
 }: SearchableSelectProps) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [navigatedByArrow, setNavigatedByArrow] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const suppressFocusOpenRef = useRef(false);
 
   const selected = options.find((o) => o.value === value);
 
   const filtered = search
-    ? options.filter((o) =>
-        o.label.toLowerCase().includes(search.toLowerCase()),
+    ? options.filter(
+        (o) =>
+          o.label.toLowerCase().includes(search.toLowerCase()) ||
+          (o.tag && o.tag.toLowerCase().includes(search.toLowerCase())),
       )
     : options;
 
@@ -54,10 +61,46 @@ const SearchableSelect = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const selectOption = (opt: Option) => {
-    onChange(opt.value);
-    setSearch("");
+  useEffect(() => {
+    if (!open) return;
+    setActiveIndex(filtered.length > 0 ? 0 : -1);
+    setNavigatedByArrow(false);
+  }, [open, search, filtered.length]);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
+
+  const closeAndFocusTrigger = () => {
+    suppressFocusOpenRef.current = true;
     setOpen(false);
+    setSearch("");
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus();
+    });
+  };
+
+  const selectOption = (opt: Option, restoreFocus = false) => {
+    onChange(opt.value);
+    if (restoreFocus) {
+      closeAndFocusTrigger();
+    } else {
+      setSearch("");
+      setOpen(false);
+    }
+  };
+
+  const selectActiveOption = () => {
+    if (activeIndex >= 0 && activeIndex < filtered.length) {
+      selectOption(filtered[activeIndex], true);
+      return true;
+    }
+    if (filtered.length === 1) {
+      selectOption(filtered[0], true);
+      return true;
+    }
+    return false;
   };
 
   const clearSelection = () => {
@@ -67,7 +110,19 @@ const SearchableSelect = ({
   };
 
   return (
-    <div ref={containerRef} className="relative w-full">
+    <div
+      ref={containerRef}
+      className="relative w-full"
+      onBlur={(e) => {
+        if (
+          open &&
+          !containerRef.current?.contains(e.relatedTarget as Node | null)
+        ) {
+          setOpen(false);
+          setSearch("");
+        }
+      }}
+    >
       {open ? (
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -76,19 +131,48 @@ const SearchableSelect = ({
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
+              setNavigatedByArrow(false);
               onSearch?.(e.target.value);
             }}
             placeholder={selected?.label ?? placeholder}
             className="h-8 pl-7 pr-7 text-sm"
             autoFocus
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "Escape") {
-                setOpen(false);
-                setSearch("");
-              }
-              if (e.key === "Enter" && filtered.length === 1) {
                 e.preventDefault();
-                selectOption(filtered[0]);
+                e.stopPropagation();
+                closeAndFocusTrigger();
+                return;
+              }
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (filtered.length > 0) {
+                  setNavigatedByArrow(true);
+                  setActiveIndex((prev) =>
+                    prev < 0 ? 0 : (prev + 1) % filtered.length,
+                  );
+                }
+                return;
+              }
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (filtered.length > 0) {
+                  setNavigatedByArrow(true);
+                  setActiveIndex((prev) =>
+                    prev <= 0 ? filtered.length - 1 : prev - 1,
+                  );
+                }
+                return;
+              }
+              if (e.key === "Enter") {
+                e.preventDefault();
+                selectActiveOption();
+                return;
+              }
+              if (e.key === " " && (navigatedByArrow || search === "")) {
+                e.preventDefault();
+                selectActiveOption();
               }
             }}
           />
@@ -97,18 +181,40 @@ const SearchableSelect = ({
           ) : (
             <ChevronDownIcon
               className="absolute right-2 top-1/2 size-3.5 -translate-y-1/2 cursor-pointer text-muted-foreground"
-              onClick={() => {
-                setOpen(false);
-                setSearch("");
-              }}
+              onClick={() => closeAndFocusTrigger()}
             />
           )}
         </div>
       ) : (
         <button
+          ref={triggerRef}
           type="button"
-          className="flex h-8 w-full items-center justify-between rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none hover:bg-accent/50"
+          className="flex h-8 w-full items-center justify-between rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           onClick={() => setOpen(true)}
+          onFocus={() => {
+            if (suppressFocusOpenRef.current) {
+              suppressFocusOpenRef.current = false;
+              return;
+            }
+            setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (
+              e.key === "ArrowDown" ||
+              e.key === "ArrowUp" ||
+              e.key === "Enter" ||
+              e.key === " "
+            ) {
+              e.preventDefault();
+              setOpen(true);
+            } else if (
+              (e.key === "Backspace" || e.key === "Delete") &&
+              value != null
+            ) {
+              e.preventDefault();
+              clearSelection();
+            }
+          }}
         >
           <span className={selected ? "" : "text-muted-foreground"}>
             {selected ? (
@@ -139,7 +245,10 @@ const SearchableSelect = ({
       )}
 
       {open && (
-        <div className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-md ring-1 ring-foreground/10">
+        <div
+          role="listbox"
+          className="absolute z-50 mt-1 max-h-48 w-full overflow-auto rounded-lg border bg-popover p-1 text-sm shadow-md ring-1 ring-foreground/10"
+        >
           {loading ? (
             <div className="flex items-center justify-center gap-2 px-2 py-4 text-xs text-muted-foreground">
               <LoaderIcon className="size-3.5 animate-spin" />
@@ -149,24 +258,38 @@ const SearchableSelect = ({
               {emptyMessage}
             </div>
           ) : (
-            filtered.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left outline-none hover:bg-accent hover:text-accent-foreground"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  selectOption(opt);
-                }}
-              >
-                <span>{opt.label}</span>
-                {opt.tag && (
-                  <span className="ml-2 shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
-                    {opt.tag}
-                  </span>
-                )}
-              </button>
-            ))
+            filtered.map((opt, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={opt.value}
+                  ref={(el) => {
+                    optionRefs.current[index] = el;
+                  }}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  tabIndex={-1}
+                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left outline-none ${
+                    isActive
+                      ? "bg-accent text-accent-foreground"
+                      : "hover:bg-accent hover:text-accent-foreground"
+                  }`}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    selectOption(opt, true);
+                  }}
+                >
+                  <span>{opt.label}</span>
+                  {opt.tag && (
+                    <span className="ml-2 shrink-0 rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                      {opt.tag}
+                    </span>
+                  )}
+                </button>
+              );
+            })
           )}
         </div>
       )}
