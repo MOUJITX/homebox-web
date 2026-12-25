@@ -228,6 +228,69 @@ export const TicketTemplateEditorDialog = ({
     [layout.elements, selectedId],
   );
 
+  useEffect(() => {
+    if (!open || !selectedId || bgPickerOpen || deleteConfirmOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key !== "ArrowUp" &&
+        e.key !== "ArrowDown" &&
+        e.key !== "ArrowLeft" &&
+        e.key !== "ArrowRight"
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable ||
+          target.closest('[role="combobox"], [role="listbox"], [role="menu"]'))
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      const pxStep = e.shiftKey ? 5 : 1;
+      const stepX = canvasSize?.width
+        ? (pxStep / canvasSize.width) * 100
+        : e.shiftKey
+          ? 1
+          : 0.2;
+      const stepY = canvasSize?.height
+        ? (pxStep / canvasSize.height) * 100
+        : e.shiftKey
+          ? 1
+          : 0.2;
+
+      const dx =
+        e.key === "ArrowLeft" ? -stepX : e.key === "ArrowRight" ? stepX : 0;
+      const dy =
+        e.key === "ArrowUp" ? -stepY : e.key === "ArrowDown" ? stepY : 0;
+
+      setLayout((prev) => ({
+        ...prev,
+        elements: prev.elements.map((el) => {
+          if (el.id !== selectedId) return el;
+          const maxX = Math.max(0, 100 - el.w);
+          const maxY = Math.max(0, 100 - el.h);
+          return {
+            ...el,
+            x: round2(Math.min(maxX, Math.max(0, el.x + dx))),
+            y: round2(Math.min(maxY, Math.max(0, el.y + dy))),
+          };
+        }),
+      }));
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, selectedId, canvasSize, bgPickerOpen, deleteConfirmOpen]);
+
   const updateElement = (id: string, patch: Partial<TicketElement>) => {
     setLayout((prev) => ({
       ...prev,
@@ -503,6 +566,9 @@ export const TicketTemplateEditorDialog = ({
                             position={{ x: pxX, y: pxY }}
                             onMouseDown={(e) => {
                               e.stopPropagation();
+                              if (document.activeElement instanceof HTMLElement) {
+                                document.activeElement.blur();
+                              }
                               setSelectedId(el.id);
                             }}
                             onDragStop={(_, d) => {
