@@ -51,7 +51,19 @@ import {
 import { PresetSelect } from "@/components/ui/preset-select";
 import TicketCardRenderer from "./TicketCardRenderer";
 
-const TRAIN_MARKS = ["网", "惠", "学", "折", "孩", "现", "支", "微"] as const;
+const TRAIN_MARKS = [
+  "网",
+  "惠",
+  "学",
+  "折",
+  "孩",
+  "现",
+  "支",
+  "微",
+  "东",
+  "银",
+  "成",
+] as const;
 
 interface TripFormDialogProps {
   readonly open: boolean;
