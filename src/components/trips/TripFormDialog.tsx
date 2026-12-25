@@ -972,18 +972,39 @@ export const TripFormDialog = ({
                   {t("trips.customExtraTitle")}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  {customFields.map((field) => (
-                    <div key={field.key} className="grid gap-1.5">
-                      <Label>{field.label}</Label>
-                      <Input
-                        value={String(extra[field.key] ?? "")}
-                        onChange={(e) =>
-                          setExtraField(field.key, e.target.value)
-                        }
-                        placeholder={field.placeholder}
-                      />
-                    </div>
-                  ))}
+                  {customFields.map((field) => {
+                    const usePreset =
+                      field.inputType === "preset" ||
+                      (field.options != null && field.options.length > 0);
+                    const mergedOptions = usePreset
+                      ? [
+                          ...(field.options ?? []),
+                          ...(suggestions?.extraFields?.[field.key] ?? []),
+                        ]
+                      : [];
+                    return (
+                      <div key={field.key} className="grid gap-1.5">
+                        <Label>{field.label}</Label>
+                        {usePreset ? (
+                          <PresetSelect
+                            value={String(extra[field.key] ?? "")}
+                            onChange={(v) => setExtraField(field.key, v)}
+                            options={mergedOptions}
+                            placeholder={field.placeholder || field.label}
+                            allowCreate
+                          />
+                        ) : (
+                          <Input
+                            value={String(extra[field.key] ?? "")}
+                            onChange={(e) =>
+                              setExtraField(field.key, e.target.value)
+                            }
+                            placeholder={field.placeholder}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

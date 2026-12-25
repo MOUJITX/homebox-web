@@ -129,6 +129,12 @@ export const TicketTemplateEditorDialog = ({
 
   const [newCustomKey, setNewCustomKey] = useState("");
   const [newCustomLabel, setNewCustomLabel] = useState("");
+  const [newCustomInputType, setNewCustomInputType] = useState<
+    "input" | "preset"
+  >("input");
+  const [customOptionDrafts, setCustomOptionDrafts] = useState<
+    Record<string, string>
+  >({});
 
   const createMutation = useCreateTicketTemplate();
   const updateMutation = useUpdateTicketTemplate();
@@ -221,6 +227,10 @@ export const TicketTemplateEditorDialog = ({
       });
     }
     setSelectedId(null);
+    setNewCustomKey("");
+    setNewCustomLabel("");
+    setNewCustomInputType("input");
+    setCustomOptionDrafts({});
   }, [open, template]);
 
   useEffect(() => {
@@ -585,11 +595,31 @@ export const TicketTemplateEditorDialog = ({
       toast.error(t("trips.designer.duplicateFieldKey"));
       return;
     }
-    const nextFields: TicketCustomField[] = [...existing, { key, label }];
+    const nextFields: TicketCustomField[] = [
+      ...existing,
+      {
+        key,
+        label,
+        inputType: newCustomInputType,
+      },
+    ];
     setLayout((prev) => ({ ...prev, customFields: nextFields }));
     addElement("text", label, `{{extra.${key}}}`);
     setNewCustomKey("");
     setNewCustomLabel("");
+    setNewCustomInputType("input");
+  };
+
+  const updateCustomField = (
+    key: string,
+    patch: Partial<TicketCustomField>,
+  ) => {
+    setLayout((prev) => ({
+      ...prev,
+      customFields: (prev.customFields ?? []).map((f) =>
+        f.key === key ? { ...f, ...patch } : f,
+      ),
+    }));
   };
 
   const removeCustomField = (key: string) => {
@@ -597,6 +627,12 @@ export const TicketTemplateEditorDialog = ({
       ...prev,
       customFields: (prev.customFields ?? []).filter((f) => f.key !== key),
     }));
+    setCustomOptionDrafts((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   const sampleData = useMemo(() => {
@@ -2004,6 +2040,28 @@ export const TicketTemplateEditorDialog = ({
                     value={newCustomLabel}
                     onChange={(e) => setNewCustomLabel(e.target.value)}
                   />
+                  <Select
+                    value={newCustomInputType}
+                    onValueChange={(v) =>
+                      setNewCustomInputType(v as "input" | "preset")
+                    }
+                  >
+                    <SelectTrigger className="h-8 w-28 shrink-0 text-xs">
+                      <SelectValue>
+                        {t(
+                          `trips.designer.customFieldTypes.${newCustomInputType}`,
+                        )}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectItem value="input">
+                        {t("trips.designer.customFieldTypes.input")}
+                      </SelectItem>
+                      <SelectItem value="preset">
+                        {t("trips.designer.customFieldTypes.preset")}
+                      </SelectItem>
+                    </SelectPopup>
+                  </Select>
                   <Button
                     type="button"
                     size="sm"
@@ -2015,21 +2073,96 @@ export const TicketTemplateEditorDialog = ({
                   </Button>
                 </div>
                 {(layout.customFields ?? []).length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {(layout.customFields ?? []).map((f) => (
-                      <span
-                        key={f.key}
-                        className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-0.5 text-xs"
-                      >
-                        {f.label} ({f.key})
-                        <button
-                          type="button"
-                          onClick={() => removeCustomField(f.key)}
+                  <div className="grid gap-2 pt-1">
+                    {(layout.customFields ?? []).map((f) => {
+                      const fieldType: "input" | "preset" =
+                        f.inputType === "preset" ||
+                        (f.options != null && f.options.length > 0)
+                          ? "preset"
+                          : "input";
+                      const rawOptions =
+                        customOptionDrafts[f.key] ?? (f.options ?? []).join(", ");
+                      return (
+                        <div
+                          key={f.key}
+                          className="grid gap-1.5 rounded-md border bg-muted/40 p-2"
                         >
-                          <XIcon className="size-3" />
-                        </button>
-                      </span>
-                    ))}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-xs font-medium">
+                              {f.label}{" "}
+                              <span className="font-mono text-muted-foreground">
+                                ({f.key})
+                              </span>
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <Select
+                                value={fieldType}
+                                onValueChange={(v) => {
+                                  const nextType = v as "input" | "preset";
+                                  updateCustomField(f.key, {
+                                    inputType: nextType,
+                                    ...(nextType === "input"
+                                      ? { options: undefined }
+                                      : {}),
+                                  });
+                                }}
+                              >
+                                <SelectTrigger className="h-7 w-24 text-xs">
+                                  <SelectValue>
+                                    {t(
+                                      `trips.designer.customFieldTypes.${fieldType}`,
+                                    )}
+                                  </SelectValue>
+                                </SelectTrigger>
+                                <SelectPopup>
+                                  <SelectItem value="input">
+                                    {t("trips.designer.customFieldTypes.input")}
+                                  </SelectItem>
+                                  <SelectItem value="preset">
+                                    {t(
+                                      "trips.designer.customFieldTypes.preset",
+                                    )}
+                                  </SelectItem>
+                                </SelectPopup>
+                              </Select>
+                              <button
+                                type="button"
+                                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                                onClick={() => removeCustomField(f.key)}
+                                title={t("common.delete")}
+                              >
+                                <XIcon className="size-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          {fieldType === "preset" && (
+                            <Input
+                              className="h-7 bg-background text-xs"
+                              placeholder={t(
+                                "trips.designer.customFieldOptionsPlaceholder",
+                              )}
+                              value={rawOptions}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setCustomOptionDrafts((prev) => ({
+                                  ...prev,
+                                  [f.key]: val,
+                                }));
+                                const parsed = val
+                                  .split(/[,，]/)
+                                  .map((s) => s.trim())
+                                  .filter(Boolean);
+                                updateCustomField(f.key, {
+                                  inputType: "preset",
+                                  options:
+                                    parsed.length > 0 ? parsed : undefined,
+                                });
+                              }}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

@@ -18,6 +18,8 @@ export interface TicketCustomField {
   key: string;
   label: string;
   placeholder?: string;
+  inputType?: "input" | "preset";
+  options?: string[];
 }
 
 export interface TicketBackgroundConfig {
@@ -177,6 +179,7 @@ export interface TripSuggestions {
   passengers: { name: string; idNo: string | null }[];
   carriers: string[];
   checkings: string[];
+  extraFields?: Record<string, string[]>;
 }
 
 export interface TripSummary {

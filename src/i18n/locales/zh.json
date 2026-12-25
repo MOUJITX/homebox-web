@@ -1622,6 +1622,11 @@
       "customFieldsTitle": "自定义扩展字段（用于其他票面表单录入）",
       "customFieldKeyPlaceholder": "字段标识（如 hall）",
       "customFieldLabelPlaceholder": "显示名称（如 影厅）",
+      "customFieldTypes": {
+        "input": "文本输入",
+        "preset": "预设下拉"
+      },
+      "customFieldOptionsPlaceholder": "预设选项（逗号分隔，可留空自动联想历史值）",
       "duplicateFieldKey": "字段标识已存在",
       "description": "模板说明",
       "nameRequired": "请填写模板名称",

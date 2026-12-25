@@ -1622,6 +1622,11 @@
       "customFieldsTitle": "Custom Fields (for Other/Custom trip forms)",
       "customFieldKeyPlaceholder": "Key (e.g. hall)",
       "customFieldLabelPlaceholder": "Label (e.g. Hall)",
+      "customFieldTypes": {
+        "input": "Text Input",
+        "preset": "Preset Select"
+      },
+      "customFieldOptionsPlaceholder": "Preset options (comma-separated; leave blank to auto-suggest history)",
       "duplicateFieldKey": "Field key already exists",
       "description": "Description",
       "nameRequired": "Template name is required",
